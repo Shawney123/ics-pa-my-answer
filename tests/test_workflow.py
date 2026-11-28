@@ -131,6 +131,31 @@ class FetchTests(unittest.TestCase):
             lab.fetch("nemu")
         self.assertEqual((self.root / "nemu/file.txt").read_text(), "upstream\n")
 
+    def test_pa0_initialization_fetches_only_requested_project_and_am_dependency(self):
+        projects = [{**self.project, "name": name, "path": name,
+                     "repository": "example/" + name, "patches_applied": True}
+                    for name in ("nemu", "abstract-machine", "fceux-am")]
+        (self.root / "upstream.lock.json").write_text(json.dumps({"projects": projects}))
+        with patch.object(lab, "ROOT", self.root), patch.object(lab.urllib.request, "urlopen", side_effect=self.response) as download:
+            lab.fetch("nemu")
+            self.assertTrue((self.root / "nemu/file.txt").is_file())
+            self.assertFalse((self.root / "abstract-machine").exists())
+            self.assertFalse((self.root / "fceux-am").exists())
+            lab.fetch("abstract-machine")
+            self.assertTrue((self.root / "abstract-machine/file.txt").is_file())
+            self.assertTrue((self.root / "fceux-am/file.txt").is_file())
+            self.assertEqual(download.call_count, 3)
+            for name in ("nemu", "abstract-machine", "fceux-am"):
+                self.assertFalse((self.root / name / ".git").exists())
+                (self.root / name / "file.txt").write_text("student changes")
+            lab.fetch("nemu")
+            lab.fetch("abstract-machine")
+            self.assertEqual(download.call_count, 3)
+            for name in ("nemu", "abstract-machine", "fceux-am"):
+                self.assertEqual((self.root / name / "file.txt").read_text(), "student changes")
+            for name in ("am-kernels", "nanos-lite", "navy-apps"):
+                self.assertFalse((self.root / name).exists())
+
     def test_patched_mirror_snapshot_does_not_apply_upstream_patch_twice(self):
         self.project["patches_applied"] = True
         self.save_lock()

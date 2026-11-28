@@ -176,6 +176,7 @@ def fetch(name):
 
 
 def configure(profile, force=False, isa=None):
+    require_project("nemu")
     config = ROOT / "nemu/.config"
     if config.exists() and not force:
         raise ValueError("nemu/.config exists; preserved. Use menuconfig, or configure PROFILE --isa ISA --force to replace it.")

@@ -23,6 +23,11 @@ class StagingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '1.1.*bash init.sh am-kernels'):
                 lab.check_cpu()
 
+    def test_configuring_before_pa0_acquisition_explains_initialization(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(lab, 'ROOT', Path(tmp)):
+            with self.assertRaisesRegex(ValueError, '0.6.*bash init.sh nemu'):
+                lab.configure('pa1')
+
     def test_optional_editor_projects_follow_installed_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -9,18 +9,34 @@
     {
       "name": "nemu",
       "path": "nemu",
-      "repository": "NJU-ProjectN/nemu",
-      "ref": "ics2024",
-      "commit": "8e7a0fecc95b5b5d2c1f6be0ec1b703da93356c0",
-      "sha256": "e6d71b9dfd01cceee64c44c1d35ff74e8a45554b11b721b808185c21655d83dd"
+      "repository": "Shawney123/nemu",
+      "ref": "main",
+      "commit": "c6d764e3216cdaf1edb56a64be038873b17bf187",
+      "sha256": "7407d41ed6bbe6c4f9856cb6bdf365f97fd438ef055b301828b39e9739dcd0ee",
+      "upstream": {
+        "repository": "NJU-ProjectN/nemu",
+        "ref": "ics2024",
+        "commit": "8e7a0fecc95b5b5d2c1f6be0ec1b703da93356c0",
+        "sha256": "e6d71b9dfd01cceee64c44c1d35ff74e8a45554b11b721b808185c21655d83dd"
+      },
+      "patches_applied": true,
+      "introduced": "0.6"
     },
     {
       "name": "abstract-machine",
       "path": "abstract-machine",
-      "repository": "NJU-ProjectN/abstract-machine",
-      "ref": "ics2024",
-      "commit": "ad41f4948e185243ca07f6d2a9ef296f7248d617",
-      "sha256": "de3e0afbb10655a4d21375f32cd49c21b50aa65127874b47e354368d00151305"
+      "repository": "Shawney123/abstract-machine",
+      "ref": "main",
+      "commit": "0773ea04e0d5d42a4af91dc1d9f35c3143e01f4e",
+      "sha256": "c2930af28a373fdc1cb9cb4b61a4f7a9c8a6521959d7da9c635cbe62c2424fa0",
+      "upstream": {
+        "repository": "NJU-ProjectN/abstract-machine",
+        "ref": "ics2024",
+        "commit": "ad41f4948e185243ca07f6d2a9ef296f7248d617",
+        "sha256": "de3e0afbb10655a4d21375f32cd49c21b50aa65127874b47e354368d00151305"
+      },
+      "patches_applied": true,
+      "introduced": "0.6"
     },
     {
       "name": "am-kernels",
@@ -73,10 +89,18 @@
     {
       "name": "fceux-am",
       "path": "fceux-am",
-      "repository": "NJU-ProjectN/fceux-am",
-      "ref": "ics2021",
-      "commit": "d5524ba624300869d6c793f01e6632e4dc3066ef",
-      "sha256": "f73d9d9573ca9bc74778dad8b8570ac6ee3c5bed4d1cb9f08fc006da2dcd1b7c"
+      "repository": "Shawney123/fceux-am",
+      "ref": "main",
+      "commit": "be92691952babb51f80b90cfb19c9a8b04859d0c",
+      "sha256": "356170fe0c5312df5772e64cd737b29dc2bd2f74499a6b445ec8c7c300ba8ab7",
+      "upstream": {
+        "repository": "NJU-ProjectN/fceux-am",
+        "ref": "ics2021",
+        "commit": "d5524ba624300869d6c793f01e6632e4dc3066ef",
+        "sha256": "f73d9d9573ca9bc74778dad8b8570ac6ee3c5bed4d1cb9f08fc006da2dcd1b7c"
+      },
+      "patches_applied": true,
+      "introduced": "0.6"
     },
     {
       "name": "newlib",

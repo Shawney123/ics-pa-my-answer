@@ -4,14 +4,15 @@
 
 保留 PA0–PA4 的实验步骤和练习。客户机可以选择
 **x86、MIPS32、RV32、RV64、LoongArch32r**，以 NEMU 原来的 `.config` / menuconfig 为准。
-主工程从 **PA0** 开始：只有 `nemu`、`abstract-machine`、`fceux-am` 三个项目。
-工程工具可以提前保留，后续项目到讲义对应章节再获取。
+主仓库只提供初始化脚本、工程工具和文档，不预装实验项目源码。
+在 **PA0** 按步骤获取 `nemu`、`abstract-machine`、`fceux-am`，后续项目到对应章节再获取。
 
 ## 从 PA0 开始
 
 ```bash
 git clone https://github.com/Shawney123/ics-pa.git ics-pa
 cd ics-pa
+./lab projects                   # 此时尚未获取任何实验项目
 bash init.sh nemu
 bash init.sh abstract-machine
 ./lab projects
@@ -24,7 +25,9 @@ bash init.sh abstract-machine
 ./lab run
 ```
 
-主仓库私有，克隆需要你的账号权限。两个初始化命令会检查已包含的 PA0 源码，不覆盖修改。
+主仓库私有，克隆需要你的账号权限。`init.sh nemu` 从独立仓库下载 NEMU；
+`init.sh abstract-machine` 获取 AM 及配套的 FCEUX-AM。首次执行会下载并显示 `READY`；
+重复执行显示 `KEEP`，不覆盖已有目录。具体步骤见讲义 [0.6 获取实验代码](https://shawney123.github.io/ics-pa-gitbook/ics2026/0.6.html)。
 本机 SSH 22 端口不可达时，可用 HTTPS 或 GitHub SSH over 443：
 
 ```bash
@@ -35,7 +38,7 @@ git clone -c core.sshCommand='ssh -i ~/.ssh/github -o IdentitiesOnly=yes -o Host
 密钥路径按自己的设置调整。依赖清单见 [环境指南](docs/arch-linux.md)，编辑器配置见
 [clangd 指南](docs/clangd.md)。初次配置默认 RV32，已有配置不会被工具静默覆盖。
 
-## 按讲义获取后续项目
+## 按讲义逐步获取项目
 
 | 位置 | 在工程根目录执行 | 新增项目 |
 | --- | --- | --- |
@@ -49,8 +52,11 @@ git clone -c core.sshCommand='ssh -i ~/.ssh/github -o IdentitiesOnly=yes -o Host
 需要后续项目的构建或验收会提示对应章节及初始化命令，不会提前下载它们。
 `./lab fetch all` 是明确提前获取全部项目的高级入口，正常分阶段学习无需执行。
 
-后续源码分别发布于：
+各项目源码分别发布于：
 
+- <https://github.com/Shawney123/nemu>
+- <https://github.com/Shawney123/abstract-machine>
+- <https://github.com/Shawney123/fceux-am>
 - <https://github.com/Shawney123/am-kernels>
 - <https://github.com/Shawney123/nanos-lite>
 - <https://github.com/Shawney123/navy-apps>
@@ -60,6 +66,8 @@ git clone -c core.sshCommand='ssh -i ~/.ssh/github -o IdentitiesOnly=yes -o Host
 已存在的目录永远保留，不以 init/fetch 重置学生修改。
 
 ## 阅读与操作
+
+完成 PA0 初始化后的目录结构：
 
 ```text
 ics-pa/
