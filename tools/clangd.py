@@ -232,7 +232,7 @@ def check(root: Path, host_only=False) -> int:
     """Use the actual language server, not a JSON syntax check. Keep full logs locally."""
     executable = shutil.which("clangd")
     if not executable:
-        raise ValueError("clangd missing: install Arch package clang")
+        raise ValueError("clangd missing: install package clang")
     logs = root / "tests/build/clangd"
     logs.mkdir(parents=True, exist_ok=True)
     drivers = ",".join(filter(None, (shutil.which("gcc"), shutil.which("g++"))))

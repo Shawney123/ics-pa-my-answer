@@ -356,7 +356,7 @@ def check(stage, case=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="ICS2026 self-study workspace (Arch Linux / selectable ISA)")
+    parser = argparse.ArgumentParser(description="Computer systems lab workspace (selectable ISA)")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("doctor", help="check dependencies without changing the system")
     p = sub.add_parser("export", help="export a new repository with one initial commit, no upstream history")

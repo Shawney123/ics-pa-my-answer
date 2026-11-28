@@ -1,6 +1,6 @@
 # 按讲义推进：PA0–PA4
 
-> 分阶段源码：PA0 只保留 nemu、abstract-machine、fceux-am；1.1 执行 `bash init.sh am-kernels`；3.3 依次执行 `bash init.sh nanos-lite`、`bash init.sh navy-apps`。每次获取后刷新 `./lab clangd`。后文指向尚未获取项目的链接，在对应阶段下载后才存在。完整配套讲义：https://Shawney123.github.io/ics2026-guide/ics2026/ 。
+> 分阶段源码：PA0 只保留 nemu、abstract-machine、fceux-am；1.1 执行 `bash init.sh am-kernels`；3.3 依次执行 `bash init.sh nanos-lite`、`bash init.sh navy-apps`。每次获取后刷新 `./lab clangd`。后文指向尚未获取项目的链接，在对应阶段下载后才存在。完整配套讲义：https://shawney123.github.io/ics-pa-gitbook/ics2026/ 。
 
 
 这不是替代讲义的答案教程，而是“讲义章节 → 当前代码入口 → 如何验证”的索引。

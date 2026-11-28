@@ -1,8 +1,8 @@
-# ICS2026：Arch Linux 个人自学实验
+# 计算机系统实验
 
-配套讲义：<https://Shawney123.github.io/ics2026-guide/ics2026/>
+配套讲义：<https://shawney123.github.io/ics-pa-gitbook/ics2026/>
 
-基于 NJU 官方未完成框架，保留 PA0–PA4 的实验步骤和练习。客户机可以选择
+保留 PA0–PA4 的实验步骤和练习。客户机可以选择
 **x86、MIPS32、RV32、RV64、LoongArch32r**，以 NEMU 原来的 `.config` / menuconfig 为准。
 主工程从 **PA0** 开始：只有 `nemu`、`abstract-machine`、`fceux-am` 三个项目。
 工程工具可以提前保留，后续项目到讲义对应章节再获取。
@@ -10,8 +10,8 @@
 ## 从 PA0 开始
 
 ```bash
-git clone https://github.com/Shawney123/ics2026-lab.git ics2026
-cd ics2026
+git clone https://github.com/Shawney123/ics-pa.git ics-pa
+cd ics-pa
 bash init.sh nemu
 bash init.sh abstract-machine
 ./lab projects
@@ -29,10 +29,10 @@ bash init.sh abstract-machine
 
 ```bash
 git clone -c core.sshCommand='ssh -i ~/.ssh/github -o IdentitiesOnly=yes -o HostKeyAlias=github.com' \
-  ssh://git@ssh.github.com:443/Shawney123/ics2026-lab.git ics2026
+  ssh://git@ssh.github.com:443/Shawney123/ics-pa.git ics-pa
 ```
 
-密钥路径按自己的设置调整。Arch 包清单见 [环境指南](docs/arch-linux.md)，编辑器配置见
+密钥路径按自己的设置调整。依赖清单见 [环境指南](docs/arch-linux.md)，编辑器配置见
 [clangd 指南](docs/clangd.md)。初次配置默认 RV32，已有配置不会被工具静默覆盖。
 
 ## 按讲义获取后续项目
@@ -51,9 +51,9 @@ git clone -c core.sshCommand='ssh -i ~/.ssh/github -o IdentitiesOnly=yes -o Host
 
 后续源码分别发布于：
 
-- <https://github.com/Shawney123/ics2026-am-kernels>
-- <https://github.com/Shawney123/ics2026-nanos-lite>
-- <https://github.com/Shawney123/ics2026-navy-apps>
+- <https://github.com/Shawney123/am-kernels>
+- <https://github.com/Shawney123/nanos-lite>
+- <https://github.com/Shawney123/navy-apps>
 
 下载使用 `upstream.lock.json` 中固定 commit + SHA256。已应用兼容补丁的快照不会再次打补丁。
 取回的是普通目录，没有子模块或嵌套 `.git`；你可以手动 `git add am-kernels` 等保存基础代码和实验。
@@ -62,7 +62,7 @@ git clone -c core.sshCommand='ssh -i ~/.ssh/github -o IdentitiesOnly=yes -o Host
 ## 阅读与操作
 
 ```text
-ics2026/
+ics-pa/
 ├── nemu/                  # PA0 起：硬件模拟器
 ├── abstract-machine/      # PA0 起：AM 与待实现的 klib
 ├── fceux-am/              # PA0 起：AM 配套扩展
@@ -101,25 +101,11 @@ make -C am-kernels/tests/am-tests ARCH=native mainargs=k run
 不修改 `.bashrc` / `.zshrc`。切换架构、设备配置、移动工程或获取新项目后刷新 clangd。
 LoongArch32r 客户机 ABI 不受 LLVM 支持，使用 `./lab clangd --host-only`。
 
-## 个人学习与 Git
+## 保存实验进度
 
-NJU 的自动开发跟踪、学号/姓名变量、课程提交及打包入口已关闭。NEMU 编译、运行、GDB
-规则中的跟踪调用也已移除。不会自动 stage、commit、push 或上传任何作业记录。
-可以按自己的习惯手动保存：
+用 `git status` 和 `git diff` 检查修改，再手动提交。可以按阶段建立分支，笔记与失败用例也可纳入版本管理。
+原作者、许可证和源码来源见 [provenance](docs/provenance.md)。
+`./lab export ../my-lab --bundle ../my-lab.bundle` 可导出当前状态的独立单提交副本。
 
-```bash
-git switch -c pa0
-# 写自己的笔记或代码后：
-git status
-git diff
-git add notes/pa0.md
-git commit -m "Record PA0 learning notes"
-```
-
-不继承 NJU 上游历史。主仓库保留自学框架维护记录，三个后续仓库各从一个干净基线开始；
-来源、原作者和许可仍保留，详见 [provenance](docs/provenance.md)。你的实验分支可保持私有。
-还可 `./lab export ../my-lab --bundle ../my-lab.bundle` 导出当前状态的独立单提交副本。
-
-`smoke` 通过不代表 ISA、klib、OS 或游戏已实现。默认 RV32 工程路径已验证；x86 内置程序仍会
-触发原来的寄存器练习断言。MIPS/Loong 客户机工具链和真实桌面设备仍需自行验证，详见
-[验证记录](docs/verification.md)。没有加入完整答案或用开关藏答案。
+`smoke` 通过不代表 ISA、klib 或操作系统功能已完成。x86 内置程序会触发初始的寄存器练习断言。
+已验证范围和工具链限制见 [验证记录](docs/verification.md)。
