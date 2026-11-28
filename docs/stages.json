@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "track": "riscv32",
+  "stages": [
+    {
+      "id": "pa0",
+      "title": "环境与框架启动",
+      "lecture": [
+        "0.1",
+        "0.2",
+        "0.3",
+        "0.4",
+        "0.5",
+        "0.6"
+      ],
+      "files": [
+        "tools/lab.py",
+        "init.sh",
+        "Makefile"
+      ],
+      "acceptance": [
+        "doctor 通过；NEMU 内置程序 GOOD TRAP；native AM 启动退出；不代表 ISA 已完成"
+      ]
+    },
+    {
+      "id": "pa1.debugger",
+      "title": "单步、寄存器、内存扫描",
+      "lecture": [
+        "1.1",
+        "1.2",
+        "1.3",
+        "1.4"
+      ],
+      "files": [
+        "nemu/src/monitor/sdb/commands.c",
+        "nemu/src/isa/riscv32/reg.c"
+      ],
+      "acceptance": [
+        "si 默认一步且拒绝非法参数；info r 展示寄存器；x N EXPR 正确读取内存；q/EOF 正常退出"
+      ]
+    },
+    {
+      "id": "pa1.expr",
+      "title": "词法分析与算术表达式",
+      "lecture": [
+        "1.5"
+      ],
+      "files": [
+        "nemu/src/monitor/sdb/lexer.c",
+        "nemu/src/monitor/sdb/token.h",
+        "nemu/src/monitor/sdb/expr.c",
+        "nemu/tools/gen-expr/gen-expr.c"
+      ],
+      "acceptance": [
+        "./lab check pa1.expr 通过公开样例（非充分条件）",
+        "自行加入随机差分测试、括号匹配、优先级与无效表达式测试"
+      ]
+    },
+    {
+      "id": "pa1.watchpoints",
+      "title": "寄存器表达式与监视点",
+      "lecture": [
+        "1.6",
+        "1.7"
+      ],
+      "files": [
+        "nemu/src/monitor/sdb/watchpoint.c",
+        "nemu/src/monitor/sdb/commands.c",
+        "nemu/src/monitor/sdb/expr.c",
+        "nemu/src/isa/riscv32/reg.c",
+        "nemu/src/cpu/cpu-exec.c"
+      ],
+      "acceptance": [
+        "支持十六进制/寄存器/解引用/关系和逻辑表达式",
+        "监视点池可分配回收、耗尽不崩溃；表达式值改变后停止执行；删除后不再触发"
+      ]
+    },
+    {
+      "id": "pa2.cpu",
+      "title": "指令周期与 RV32IM",
+      "lecture": [
+        "2.1",
+        "2.2"
+      ],
+      "files": [
+        "nemu/src/isa/riscv32/inst.c",
+        "nemu/src/isa/riscv32/local-include/reg.h"
+      ],
+      "acceptance": [
+        "./lab check pa2.cpu；先从单个 cpu-test 开始",
+        "零寄存器、符号扩展、分支跳转、除零和有符号溢出符合 ISA 手册；不是仅通过内置镜像"
+      ]
+    },
+    {
+      "id": "pa2.klib",
+      "title": "运行时库",
+      "lecture": [
+        "2.3",
+        "2.4"
+      ],
+      "files": [
+        "abstract-machine/klib/src/string.c",
+        "abstract-machine/klib/src/stdio.c"
+      ],
+      "acceptance": [
+        "./lab check pa2.klib 直接链接学生 klib 而非系统 libc",
+        "补充边界/重叠 memmove/格式化测试；在 NEMU 上复测"
+      ]
+    },
+    {
+      "id": "pa2.trace",
+      "title": "踪迹、DiffTest 与回归",
+      "lecture": [
+        "2.4"
+      ],
+      "files": [
+        "nemu/src/cpu/cpu-exec.c",
+        "nemu/src/isa/riscv32/difftest/dut.c",
+        "nemu/src/cpu/difftest/dut.c",
+        "nemu/src/utils/disasm.c"
+      ],
+      "acceptance": [
+        "阅读 itrace；实现讲义要求的诊断设施",
+        "使用独立 REF 做 DiffTest；错配必须返回失败；参考模拟器需自行按讲义准备"
+      ]
+    },
+    {
+      "id": "pa2.ioe",
+      "title": "时钟、键盘与图形设备",
+      "lecture": [
+        "2.5"
+      ],
+      "files": [
+        "abstract-machine/am/src/platform/nemu/ioe/timer.c",
+        "abstract-machine/am/src/platform/nemu/ioe/input.c",
+        "abstract-machine/am/src/platform/nemu/ioe/gpu.c",
+        "nemu/src/device/timer.c",
+        "nemu/src/device/vga.c"
+      ],
+      "acceptance": [
+        "切换 pa2 或 pa2-headless 配置；运行 am-tests 的时钟/键盘/图形",
+        "真实桌面验证按键与图像；音频属于选做，不用 dummy 后端冒充通过"
+      ]
+    },
+    {
+      "id": "pa3.cte",
+      "title": "异常与上下文",
+      "lecture": [
+        "3.1",
+        "3.2"
+      ],
+      "files": [
+        "nemu/src/isa/riscv32/include/isa-def.h",
+        "nemu/src/isa/riscv32/system/intr.c",
+        "nemu/src/isa/riscv32/inst.c",
+        "abstract-machine/am/include/arch/riscv.h",
+        "abstract-machine/am/src/riscv/nemu/cte.c",
+        "abstract-machine/am/src/riscv/nemu/trap.S"
+      ],
+      "acceptance": [
+        "CSR/ecall/mret 与异常入口协同；am-tests yield 测试",
+        "保存恢复完整上下文；明确 mepc 更新责任；NEMU 与 AM 的布局一致"
+      ]
+    },
+    {
+      "id": "pa3.loader",
+      "title": "ELF 装载和系统调用",
+      "lecture": [
+        "3.3"
+      ],
+      "files": [
+        "nanos-lite/src/loader.c",
+        "nanos-lite/src/syscall.c",
+        "nanos-lite/src/mm.c",
+        "navy-apps/libs/libos/src/syscall.c"
+      ],
+      "acceptance": [
+        "从 dummy 到 hello；仅装载 PT_LOAD；清零 BSS",
+        "exit/yield/write/brk 等按讲义实现；非法调用不静默成功"
+      ]
+    },
+    {
+      "id": "pa3.fs",
+      "title": "文件系统与 NDL",
+      "lecture": [
+        "3.4"
+      ],
+      "files": [
+        "nanos-lite/src/fs.c",
+        "nanos-lite/src/device.c",
+        "navy-apps/libs/libndl/NDL.c"
+      ],
+      "acceptance": [
+        "文件 open/read/write/lseek/close 的边界和偏移正确",
+        "/dev/events、/proc/dispinfo、/dev/fb 支持 NDL；多次打开/重定位可验证"
+      ]
+    },
+    {
+      "id": "pa3.apps",
+      "title": "多媒体库与批处理应用",
+      "lecture": [
+        "3.5"
+      ],
+      "files": [
+        "navy-apps/libs/libminiSDL/src/event.c",
+        "navy-apps/libs/libminiSDL/src/timer.c",
+        "navy-apps/libs/libminiSDL/src/video.c",
+        "navy-apps/libs/libfixedptc/include/fixedptc.h"
+      ],
+      "acceptance": [
+        "依次验证 NDL、miniSDL、NSlider、NTerm，再运行 PAL",
+        "游戏源码与合法资源需按应用 README 单独取得；不随框架分发商业资源"
+      ]
+    },
+    {
+      "id": "pa4.context",
+      "title": "内核线程和协作调度",
+      "lecture": [
+        "4.1"
+      ],
+      "files": [
+        "abstract-machine/am/src/riscv/nemu/cte.c",
+        "nanos-lite/src/proc.c",
+        "nanos-lite/include/proc.h",
+        "nanos-lite/src/irq.c"
+      ],
+      "acceptance": [
+        "kcontext/ucontext 构造；两个线程交替 yield",
+        "用户进程参数栈和调度后上下文正确；不靠修改全局 PC 模拟调度"
+      ]
+    },
+    {
+      "id": "pa4.vme",
+      "title": "Sv32 分页和地址空间",
+      "lecture": [
+        "4.2",
+        "4.3"
+      ],
+      "files": [
+        "abstract-machine/am/src/riscv/nemu/vme.c",
+        "nemu/src/memory/vaddr.c",
+        "nemu/src/isa/riscv32/system/mmu.c",
+        "nemu/src/isa/riscv32/include/isa-def.h",
+        "nanos-lite/src/mm.c",
+        "nanos-lite/src/loader.c"
+      ],
+      "acceptance": [
+        "protect/map/ucontext；虚拟内存路径真实调用 MMU",
+        "两个用户进程拥有隔离映射；跨页访问正确；brk 按页映射；TLB 选做按讲义处理"
+      ]
+    },
+    {
+      "id": "pa4.preempt",
+      "title": "时钟中断、抢占与栈切换",
+      "lecture": [
+        "4.4"
+      ],
+      "files": [
+        "nemu/src/isa/riscv32/system/intr.c",
+        "nemu/src/device/intr.c",
+        "abstract-machine/am/src/riscv/nemu/cte.c",
+        "abstract-machine/am/src/riscv/nemu/trap.S",
+        "nanos-lite/src/irq.c",
+        "nanos-lite/src/proc.c"
+      ],
+      "acceptance": [
+        "中断屏蔽和 mstatus 恢复正确；不主动 yield 也能抢占",
+        "内核/用户栈切换与 CTE 重入验证；hello 与 NTerm/游戏可分时运行"
+      ]
+    },
+    {
+      "id": "pa4.showcase",
+      "title": "整机展示及可选扩展",
+      "lecture": [
+        "4.5"
+      ],
+      "files": [
+        "navy-apps/libs/libminiSDL/src/audio.c",
+        "abstract-machine/am/src/platform/nemu/ioe/audio.c",
+        "abstract-machine/am/src/platform/nemu/ioe/disk.c",
+        "nemu/src/device/audio.c",
+        "nemu/src/device/disk.c"
+      ],
+      "acceptance": [
+        "先完成必做应用展示，再选择音频/磁盘/ONScripter/NWM",
+        "真实桌面手工验收；外部应用和资源不作为默认 smoke 的前提"
+      ]
+    }
+  ]
+}

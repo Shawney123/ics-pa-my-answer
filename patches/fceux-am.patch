@@ -1,0 +1,33 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,19 +1,13 @@
+-*
+-!*/
+-!*.h
+-!*.c
+-!*.inc
+-!*.cpp
+-!*.py
+-!Makefile
+-!README*
+-!LICENSE
+-!COPYING
+-.*
+-_*
++# Track source/assets/licenses; ignore only generated output.
++build/
++**/build/
++*.o
++*.d
++*.a
++*.so
++*.so.*
++*.elf
++*.core
+ *~
+-build/
+ nes/gen/
+-nes/rom/
+-!nes/rom/README.md
+-!.gitignore
++nes/rom/*.nes

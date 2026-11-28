@@ -1,0 +1,11 @@
+# Track source/assets/licenses; ignore only generated output.
+build/
+**/build/
+*.o
+*.d
+*.a
+*.so
+*.so.*
+*.elf
+*.core
+*~

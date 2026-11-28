@@ -1,0 +1,119 @@
+# 验证记录
+
+## 2026-11-28：架构选择与独立基线
+
+本机为 x86_64 Arch Linux。工程测试使用独立的干净导出副本，原工作区仍保留 RV32 配置。
+以下“构建通过”只表示工程能够生成对应程序，不表示学生实验已经完成。
+
+| NEMU ISA | 宿主 NEMU 编译 | 内置镜像 | AM/NEMU 镜像 | Navy dummy | clangd 代表文件 |
+| --- | --- | --- | --- | --- | --- |
+| x86 | 通过 | 原框架 reg_test 断言失败，寄存器实验未做 | 通过 | 通过 | 13/14 无错，nterm 原有窄化错误 |
+| mips32 | 通过 | GOOD TRAP | 未装 MIPS 工具链，未验证 | 未验证 | 13/14 无错，nterm 原有窄化错误 |
+| riscv32 | 通过 | GOOD TRAP | 通过 | 通过 | 13/14 无错，nterm 原有窄化错误 |
+| riscv64 | 通过 | GOOD TRAP | 通过 | 通过 | 13/14 无错，nterm 原有窄化错误 |
+| loongarch32r | 通过 | GOOD TRAP | 未装课程专用工具链，未验证 | 未验证 | host-only 5/5 无错；LLVM 不支持客户 ABI |
+
+x86 AM 已修正 Arch binutils 的命名前缀；LoongArch32r 使用系统 Capstone 5 时会明确提示
+并显示原始 `.word`，没有假称具备 LoongArch 反汇编器。两项改动同步进入可重现恢复补丁。
+MIPS clangd 解析可以使用 Clang 自身的目标支持，不意味着 MIPS GCC/链接器已安装。
+
+- `./lab test`：**39 个**工具回归测试通过。包括架构传播、配置保护、原子数据库更新、
+  单提交导出、忽略产物和 bundle 克隆。
+- 原工作区 `./lab smoke`：通过 NEMU 内置镜像、调试器路由、native AM 与 RV32 AM 基础构建。
+- `./lab clangd --check`：保留 nterm 两处 C++ 窄化初始化错误，返回 1；不是全通过。
+- Git 导出验证：源文件含未提交修改；导出与离线克隆只有一个基线提交，不导入上游历史。
+- 本轮修改的 NEMU/AM 工程补丁已重新对固定 SHA256 的官方源码包应用并逐文件比较，一致。
+- 客户 cpu-tests、表达式和 klib 验收仍对应待完成实验，没有为了测试通过填入答案。
+
+复查命令与环境要求见 [架构选择](architectures.md)、[clangd](clangd.md)、[Arch 环境](arch-linux.md)。
+测试日志在 `tests/build/`，作为本机生成物不提交。
+
+---
+
+以下保留最初 RV32 改造的详细记录；它的历史限制由上面的多架构结果更新。
+
+# 验证记录与已知限制
+
+验证日期：**2026-11-27，Asia/Shanghai**。这是一轮当前 Arch 主机的实际编译/执行记录，
+不是依赖名称推测，也不是全套 PA 的通过声明。
+
+## 宿主版本
+
+| 组件 | 当前验证版本 |
+|---|---|
+| 平台 | Arch Linux x86_64 |
+| GCC | 16.2.1 |
+| glibc | 2.44 |
+| GNU make | 4.4.1 |
+| Python | 3.14.10 |
+| Flex / Bison | 2.7.1 / 3.8.2 |
+| Readline / ncurses | 8.3.6 / 6.6 |
+| SDL2-compat | 2.32.74 |
+| Capstone | 5.0.9 |
+| riscv64-linux-gnu-gcc / binutils | 16.2.1 / 2.47 |
+
+确切官方源码 commit 和源码包 SHA256 见根目录 `upstream.lock.json`。
+
+## 正向检查
+
+| 检查 | 实测结果 | 能证明什么 |
+|---|---|---|
+| `./lab doctor` | 通过 | 所需命令、核心头文件/链接、freestanding RV32 编译探测 |
+| `./lab test` | **19 个测试通过** | 工具、源码保护、配置保护、路由与验收逻辑 |
+| `./lab smoke`：NEMU | 内置程序 GOOD TRAP | 官方已提供的 4 条内置程序指令正确接通 |
+| `./lab smoke`：交互 | help/未知命令/q 正常 | 提供的调试器输入路由可用 |
+| `./lab smoke`：native AM | 输出 AM_SMOKE_OK 并正常退出 | Linux native AM 的启动/putch/退出 |
+| `./lab smoke`：RV32 AM | ELF、bin 构建成功 | RV32 裸机构建链路，无 glibc ilp32 头依赖 |
+| `./lab build nanos-native` | 编译链接成功 | OS 框架可在 native 后端构建；**未宣称执行完成** |
+| `./lab build nanos-riscv32` | 编译链接成功 | OS 框架可生成 RV32 镜像；**未宣称用户程序可运行** |
+| `./lab build navy-dummy` | 编译链接成功 | 固定 newlib/compiler-rt + RV32 Navy 可生成 ELF |
+| `./lab run -- --batch` | 内置镜像正常退出 | CLI 参数透传与实际执行 |
+| `pa2-headless` 配置 + smoke | 通过 | 设备构建/初始化与无窗口流程 |
+| `pa2` 配置 + SDL dummy 后端 + smoke | 通过 | 图形设备的构建与 SDL 初始化；**不证明图像/按键正确** |
+
+交付时恢复到默认 **pa1** 配置。
+
+还做了源码恢复验证：
+
+1. 用固定 commit 的源码包与工程补丁，在全新临时目录恢复 8 个源包。
+2. 逐文件比对恢复结果与交付的学生框架；一致。
+3. 在恢复目录**从无 build 产物的状态**重新运行 doctor、smoke、工具测试以及
+   Nanos-lite native/RV32、Navy dummy 构建；均通过。
+4. 单独实际使用 Python HTTPS 下载固定版本 NEMU、校验 SHA256 并应用补丁；成功。
+
+因此构建成功不依赖之前目录里的旧目标文件；恢复方法也不只是文档上的命令。
+
+## 反向检查：留白必须真的失败
+
+| 检查 | 当前结果 | 原因 |
+|---|---|---|
+| `./lab check pa1.expr` | 返回 1 | token/求值未实现，公开表达式测试失败或在 TODO 停止 |
+| `./lab check pa2.klib` | 返回 1 | 直接链接学生 klib，遇到 Not implemented |
+| `./lab check pa2.cpu --case dummy` | 返回 1 | 真正执行客户镜像，遇到尚未实现的指令；不是只启动 monitor |
+| `./lab check pa2.cpu` | 返回 1，35 个用例失败 | 完整公开 CPU 测试确实执行；当前未实现指令的学习起点不会被误报为通过 |
+| `./lab check pa4.preempt` | 返回 2 | 只给手工验收标准，不假装自动通过 |
+| 已有配置下 `./lab configure pa2` | 返回 1 | 没有 --force 就保护原配置 |
+
+这正是当前学习起点的预期。不能为了让所有检查变绿而把实验答案填进去，
+也不能把返回 1 的实验验收当成环境没配好。
+
+工具测试还专门验证了一个容易忽略的误判：**交互 monitor 因 EOF/q 退出的 0 返回码不能代表
+客户程序执行成功**。CPU 验收强制批处理并检查 GOOD TRAP；空测试集、BAD TRAP 也不会通过。
+
+本轮详细检查日志保留在 `tests/build/validation-*.log`，汇总为 `tests/build/validation.json`。
+这些是本机可再生物，按设计不进入 Git。
+
+## 没有验证 / 没有实现
+
+- 完整 RV32IM、CSR/异常、DiffTest、IOE、klib 的实验答案。
+- Nanos-lite 的装载、系统调用、文件系统、进程与内存管理。
+- 真正的分页隔离、抢占调度、用户栈/内核栈切换。
+- 真实桌面的图像、键盘、声音；PAL/FCEUX/ONS 等游戏的完整运行。
+- 其他 ISA、其他宿主发行版或未来 Arch 软件版本。
+- RT-Thread、额外参考模拟器、外部游戏源码与商业资源。
+
+newlib 为历史第三方代码，编译仍会显示部分旧式声明警告；例外仅作用于 newlib，
+不代表这些 POSIX 接口已由教学 OS 全部实现。
+
+如果需要“全实验完成后的参考实现再挖空”，那是后续独立的一轮大型工作：
+必须逐阶段验收 CPU、AM、OS、用户库和应用，不能从当前框架通过推导出已经做完。

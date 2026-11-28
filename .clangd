@@ -1,0 +1,17 @@
+# ./lab clangd derives the guest target from nemu/.config.
+CompileFlags:
+  CompilationDatabase: .
+  # GCC-only tuning options are irrelevant to clangd's semantic analysis.
+  Remove: [--param=*, -mstringop-strategy=*, -mno-inline-all-stringops]
+---
+# Native AM has int main(const char *args), its own freestanding entry point.
+If:
+  PathMatch: [abstract-machine/am/src/native/.*, tests/am-smoke/.*]
+CompileFlags:
+  Add: [-ffreestanding]
+---
+# Context headers get uintptr_t from am.h; supply it when opened directly.
+If:
+  PathMatch: abstract-machine/am/include/arch/.*\.h
+CompileFlags:
+  Add: [-include, stdint.h]

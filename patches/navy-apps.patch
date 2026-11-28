@@ -1,0 +1,75 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,24 +1,13 @@
+-*.*
+-*
+-!*/
+-!Makefile
+-!README.md
+-!.gitignore
+-!*.[cSh]
+-!*.cpp
+-!scripts/**/*.mk
++# Track source/assets/licenses; ignore only generated output.
+ build/
+-repo/
+-libs/libc/
+-!/fsimg/share/files/num
+-!/fsimg/share/fonts/Courier-*.bdf
+-!/fsimg/share/music/little-star.ogg
+-!/fsimg/share/music/rhythm/Do.ogg
+-!/fsimg/share/music/rhythm/Re.ogg
+-!/fsimg/share/music/rhythm/Mi.ogg
+-!/fsimg/share/music/rhythm/Fa.ogg
+-!/fsimg/share/music/rhythm/So.ogg
+-!/fsimg/share/music/rhythm/La.ogg
+-!/fsimg/share/music/rhythm/Si.ogg
+-!/fsimg/share/music/rhythm/empty.ogg
+-!/fsimg/share/pictures/projectn.bmp
++**/build/
++*.o
++*.d
++*.a
++*.so
++*.so.*
++*.elf
++*.core
++*~
++fsimg/bin/
++apps/*/repo/
+--- a/Makefile
++++ b/Makefile
+@@ -143,7 +143,7 @@
+ 
+ ### Pull newlib from github if it does not exist
+ ifeq ($(wildcard $(NAVY_HOME)/libs/libc/Makefile),)
+-  $(shell cd $(NAVY_HOME)/libs && git clone git@github.com:NJU-ProjectN/newlib-navy.git libc)
++  $(error Missing libc: run ./lab fetch newlib at the workspace root)
+ endif
+ 
+ ### Build order control
+--- a/libs/compiler-rt/Makefile
++++ b/libs/compiler-rt/Makefile
+@@ -1,6 +1,6 @@
+ REPO_PATH = repo
+ ifeq ($(wildcard repo/LICENSE.TXT),)
+-  $(shell git clone --depth=1 git@github.com:NJU-ProjectN/compiler-rt.git $(REPO_PATH))
++  $(error Missing compiler-rt: run ./lab fetch compiler-rt at the workspace root)
+ endif
+ 
+ NAME = compiler-rt
+--- a/scripts/riscv/common.mk
++++ b/scripts/riscv/common.mk
+@@ -1,4 +1,4 @@
+-CROSS_COMPILE = riscv64-linux-gnu-
++CROSS_COMPILE ?= riscv64-linux-gnu-
+ LNK_ADDR = $(if $(VME), 0x40000000, 0x83000000)
+ CFLAGS  += -fno-pic -march=rv64g -mcmodel=medany
+ LDFLAGS += --no-relax -Ttext-segment $(LNK_ADDR)
+--- a/scripts/riscv32.mk
++++ b/scripts/riscv32.mk
+@@ -1,3 +1,3 @@
+ include $(NAVY_HOME)/scripts/riscv/common.mk
+-CFLAGS  += -march=rv32g -mabi=ilp32  #overwrite
++CFLAGS  += -march=rv32im_zicsr -mabi=ilp32  #overwrite
+ LDFLAGS += -melf32lriscv

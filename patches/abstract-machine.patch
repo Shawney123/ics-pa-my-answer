@@ -1,0 +1,99 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,19 +1,11 @@
+-*
+-!*/
+-!*.h
+-!*.c
+-!*.cc
+-!*.S
+-!*.ld
+-!*.sh
+-!*.py
+-!*.mk
+-!Makefile
+-!README
+-!LICENSE
+-.*
+-_*
++# Track source/assets/licenses; ignore only generated output.
++build/
++**/build/
++*.o
++*.d
++*.a
++*.so
++*.so.*
++*.elf
++*.core
+ *~
+-build/
+-!.gitignore
+-.vscode
+\ No newline at end of file
+--- a/am/src/native/ioe/audio.c
++++ b/am/src/native/ioe/audio.c
+@@ -1,4 +1,6 @@
++#ifndef _GNU_SOURCE
+ #define _GNU_SOURCE
++#endif
+ #include <fcntl.h>
+ #include <unistd.h>
+ #include <klib.h>
+--- a/am/src/native/platform.c
++++ b/am/src/native/platform.c
+@@ -1,4 +1,6 @@
++#ifndef _GNU_SOURCE
+ #define _GNU_SOURCE
++#endif
+ #include <sys/mman.h>
+ #include <sys/auxv.h>
+ #include <dlfcn.h>
+--- a/am/src/native/vme.c
++++ b/am/src/native/vme.c
+@@ -1,4 +1,6 @@
++#ifndef _GNU_SOURCE
+ #define _GNU_SOURCE
++#endif
+ #include <search.h>
+ #include "platform.h"
+ 
+--- a/klib/src/int64.c
++++ b/klib/src/int64.c
+@@ -49,7 +49,14 @@
+ #  include <sys/types.h>
+ #else
+ /* Include the standard compiler builtin headers we use functionality from. */
+-#  include <limits.h>
++/* GCC's hosted limits.h drags in RV32 glibc on a RV64-only sysroot.
++ * This compiler-rt subset only needs CHAR_BIT; use the compiler definition
++ * for freestanding AM without inventing glibc multilib stubs. */
++#  if defined(__STDC_HOSTED__) && !__STDC_HOSTED__
++#    define CHAR_BIT __CHAR_BIT__
++#  else
++#    include <limits.h>
++#  endif
+ #  include <stdint.h>
+ #  include <stdbool.h>
+ #  include <float.h>
+--- a/scripts/isa/riscv.mk
++++ b/scripts/isa/riscv.mk
+@@ -1,6 +1,6 @@
+-CROSS_COMPILE := riscv64-linux-gnu-
++CROSS_COMPILE ?= riscv64-linux-gnu-
+ COMMON_CFLAGS := -fno-pic -march=rv64g -mcmodel=medany -mstrict-align
+-CFLAGS        += $(COMMON_CFLAGS) -static
++CFLAGS        += $(COMMON_CFLAGS) -static -ffreestanding
+ ASFLAGS       += $(COMMON_CFLAGS) -O0
+ LDFLAGS       += -melf64lriscv
+ 
+--- a/scripts/isa/x86.mk
++++ b/scripts/isa/x86.mk
+@@ -1,4 +1,6 @@
+-export CROSS_COMPILE := x86_64-linux-gnu-
++# Arch binutils uses unprefixed ar/ld/objcopy; GCC supports -m32.
++# Override explicitly for a genuine cross toolchain on another host.
++export CROSS_COMPILE ?=
+ CFLAGS  += -m32 -fno-pic -fno-omit-frame-pointer -march=i386
+ CFLAGS  += -fcf-protection=none # remove endbr32 in Ubuntu 20.04 with a CPU newer than Comet Lake
+ CFLAGS  += --param=min-pagesize=0 # fix warning about "array subscript 0 is outside array bounds"

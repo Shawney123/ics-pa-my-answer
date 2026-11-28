@@ -1,0 +1,47 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,15 +1,11 @@
+-*
+-!*/
+-!*.h
+-!*.c
+-!*.cc
+-!*.S
+-!Makefile
+-!README
+-!README.md
+-!LICENSE
+-.*
+-_*
++# Track source/assets/licenses; ignore only generated output.
++build/
++**/build/
++*.o
++*.d
++*.a
++*.so
++*.so.*
++*.elf
++*.core
+ *~
+-build/
+-!.gitignore
+--- a/tests/cpu-tests/Makefile
++++ b/tests/cpu-tests/Makefile
+@@ -16,7 +16,7 @@
+ 
+ Makefile.%: tests/%.c latest
+ 	@/bin/echo -e "NAME = $*\nSRCS = $<\ninclude $${AM_HOME}/Makefile" > $@
+-	@if make -s -f $@ ARCH=$(ARCH) $(MAKECMDGOALS); then \
++	@if make -s -f $@ ARCH=$(ARCH) NEMUFLAGS="-b $(NEMUFLAGS)" $(MAKECMDGOALS); then \
+ 		printf "[%14s] $(COLOR_GREEN)PASS$(COLOR_NONE)\n" $* >> $(RESULT); \
+ 	else \
+ 		printf "[%14s] $(COLOR_RED)***FAIL***$(COLOR_NONE)\n" $* >> $(RESULT); \
+@@ -25,6 +25,7 @@
+ 
+ run: all
+ 	@cat $(RESULT)
++	@! grep -q 'FAIL' $(RESULT)
+ 	@rm $(RESULT)
+ 
+ gdb: all

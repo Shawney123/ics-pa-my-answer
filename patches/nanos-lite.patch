@@ -1,0 +1,31 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,8 +1,11 @@
+-*.*
+-*
+-!*/
+-!Makefile*
+-!*.[cSh]
+-!.gitignore
+-!README.md
+-!resources/logo.txt
++# Track source/assets/licenses; ignore only generated output.
++build/
++**/build/
++*.o
++*.d
++*.a
++*.so
++*.so.*
++*.elf
++*.core
++*~
+--- a/Makefile
++++ b/Makefile
+@@ -1,5 +1,6 @@
+ #HAS_NAVY = 1
+ RAMDISK_FILE = build/ramdisk.img
++$(shell mkdir -p build)
+ 
+ NAME = nanos-lite
+ SRCS = $(shell find -L ./src/ -name "*.c" -o -name "*.cpp" -o -name "*.S")
