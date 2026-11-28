@@ -25,6 +25,7 @@ VS Code 首次执行 **Developer: Reload Window**，之后通常只需
 | --- | --- |
 | NEMU，包括所有客户 ISA 的实现 | 当前配置对应的宿主 GCC 参数；NEMU 本身不是交叉编译 |
 | native AM 源文件 | 宿主 GCC、SDL2、native Context；自定义 main 按 freestanding 解析 |
+| FCEUX | `ARCH=native` 的实际 C/C++ 参数，保留 `PSS_STYLE` 等项目宏；不依赖后续阶段的客户 libc |
 | AM/klib、Nanos、am-tests/cpu-tests | 当前 ISA 的 `ARCH=<ISA>-nemu`，包括 ARCH_H 与客户 ABI |
 | Navy 及 nterm/nwm 的依赖 | 当前 `ISA`，使用 Navy 自带 newlib，不混入宿主 glibc |
 | AM 共享头文件 | 确定的客户编译条目，避免误借 native Context |
@@ -37,7 +38,9 @@ CPU 测试通过内存中的 Makefile 提取规则，不运行上游会重置测
 此数据库专用于编辑器；真正编译仍使用原 Makefile/GCC。
 
 `.clangd` 只保留通用规则：数据库定位、过滤 GCC 专用优化选项、native AM 的入口语义、
-单独打开 Context 头文件时补充 `stdint.h`。架构参数没有再写死在 YAML 里。
+单独打开 Context 头文件时补充 `stdint.h`，`amdev.h` 补充其正常入口 `am.h`。
+编辑器移除 `-Werror`，让 Clang 特有警告继续以警告显示；Makefile 的构建选项保持不变。
+`.clangd` 文件关联为 YAML，避免作为 C 源码检查。架构参数没有再写死在 YAML 里。
 `.vscode/settings.json` 中 `--query-driver` 只信任 `/usr/bin/gcc,/usr/bin/g++`，
 不用宽泛通配符执行工作区里的任意驱动。
 
@@ -66,6 +69,30 @@ Make 解析中的 `$(shell ...)` 仍可能创建 build 目录；这些已知目�
 
 ## 分阶段工作区
 
-PA0 只生成 NEMU、AM 和宿主用例的命令。am-kernels 在 1.1 获取后、Nanos/Navy 在 3.3 获取后，再运行 `./lab clangd` 扩展数据库。生成器跳过未引入的项目，不会自动下载；重新生成不会覆盖 NEMU 配置。
+PA0 生成 NEMU、AM、FCEUX 和宿主用例的命令。FCEUX 在 PA0 使用 native 参数，与所选客户 ISA 无关。am-kernels 在 1.1 获取后、Nanos/Navy 在 3.3 获取后，再运行 `./lab clangd` 扩展数据库。生成器跳过未引入的项目，不会自动下载；重新生成不会覆盖 NEMU 配置。
 
 3.3 节中 Nanos 的客户机源码依赖 Navy 的 ELF/libc 头文件。只取回 Nanos 时暂缓索引该目标；继续按本节获取 Navy 后再生成，即可索引两者。不会借用错误的宿主头文件消除诊断。
+
+
+## FCEUX 资源头文件
+
+首次获取 FCEUX 后，在工程根目录执行它自带的资源生成步骤：
+
+```bash
+eval "$(./lab env)"
+make -C fceux-am ARCH=native rom
+./lab clangd --check
+```
+
+这会根据本地 `fceux-am/nes/rom/*.nes` 生成 `nes/gen/roms.h`。没有 ROM 时也可生成空列表供源码解析；
+运行模拟器玩游戏仍需要自己准备 ROM。生成文件已忽略，不用提交；执行 FCEUX clean 后需要重新生成。
+数据库生成器会提示缺失的头文件，不会自动下载游戏或运行资源生成器。
+
+PA0 的检查覆盖 FCEUX 的 mapper、资源加载文件、单独打开的 AM 头文件和两套 AM 原子操作。
+检查成功表示所列文件没有 clangd 错误，并不表示完成了实验或覆盖所有平台。
+
+## 初始化后的待提交源码
+
+`init.sh` 下载普通源码目录，不自动提交，也不创建嵌套 Git 仓库。因此 PA0 获取的
+`nemu/`、`abstract-machine/`、`fceux-am/` 初次会有数百个未跟踪文件；这是需要手动保存的实验起点。
+按照讲义检查后执行 `git add nemu abstract-machine fceux-am` 并提交。不要把这三个源码目录加入忽略规则。

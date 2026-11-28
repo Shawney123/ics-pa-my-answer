@@ -27,8 +27,8 @@
       "path": "abstract-machine",
       "repository": "Shawney123/abstract-machine",
       "ref": "main",
-      "commit": "0773ea04e0d5d42a4af91dc1d9f35c3143e01f4e",
-      "sha256": "c2930af28a373fdc1cb9cb4b61a4f7a9c8a6521959d7da9c635cbe62c2424fa0",
+      "commit": "43b8bcd972c80822306e8ee9b32b6d0499274904",
+      "sha256": "440eae63627461206c9e81f3db685238d49d53155de582159d33758f3a036e49",
       "upstream": {
         "repository": "NJU-ProjectN/abstract-machine",
         "ref": "ics2024",

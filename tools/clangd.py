@@ -11,7 +11,7 @@ import tempfile
 
 from architectures import Architecture, selected
 
-OPTIONAL_PROJECTS = {"am-kernels", "nanos-lite", "navy-apps"}
+OPTIONAL_PROJECTS = {"fceux-am", "am-kernels", "nanos-lite", "navy-apps"}
 
 
 def available(root: Path, path: str) -> bool:
@@ -27,11 +27,14 @@ def available(root: Path, path: str) -> bool:
 
 def targets(arch: Architecture, host_only=False):
     if host_only:
-        return (("tests/am-smoke", "ARCH=native"), ("nemu",), ("nemu/tools/gen-expr",))
+        return (("tests/am-smoke", "ARCH=native"), ("nemu",), ("nemu/tools/gen-expr",),
+                ("fceux-am", "ARCH=native", "archive"))
     return (
         ("tests/am-smoke", "ARCH=native"),
         ("nemu",),
         ("nemu/tools/gen-expr",),
+        # FCEUX runs on native AM during PA0, before guest libc is available.
+        ("fceux-am", "ARCH=native", "archive"),
         ("nanos-lite", "ARCH=" + arch.am, "HAS_NAVY="),
         ("am-kernels/tests/am-tests", "ARCH=" + arch.am),
         ("navy-apps/libs/libminiSDL", "ISA=" + arch.isa, "archive"),
@@ -51,6 +54,15 @@ def check_files(arch: Architecture, host_only=False):
         f"abstract-machine/am/src/{arch.am_source}/nemu/cte.c",
         "abstract-machine/am/src/native/platform.c",
         "abstract-machine/am/include/am.h",
+        "abstract-machine/am/include/amdev.h",
+        "abstract-machine/am/src/native/mpe.c",
+        "abstract-machine/am/src/platform/nemu/mpe.c",
+        "fceux-am/src/emufile.cpp",
+        "fceux-am/src/boards/108.cpp",
+        "fceux-am/src/boards/h2288.cpp",
+        "fceux-am/src/boards/inlnsf.cpp",
+        "fceux-am/src/boards/gs-2004.cpp",
+        "fceux-am/src/boards/F-15.cpp",
         "abstract-machine/am/include/" + arch.am_header,
         "am-kernels/tests/cpu-tests/tests/add.c",
         "nanos-lite/src/loader.c",
@@ -59,7 +71,8 @@ def check_files(arch: Architecture, host_only=False):
         "navy-apps/apps/nterm/src/main.cpp",
     )
     if host_only:
-        return tuple(path for path in files if path.startswith("nemu/")) + ("abstract-machine/am/src/native/platform.c",)
+        return tuple(path for path in files
+                     if path.startswith(("nemu/", "fceux-am/", "abstract-machine/am/src/native/")))
     return files
 
 
@@ -176,6 +189,9 @@ def generate(root: Path, env: dict, host_only=False) -> Path:
                 cxx = "++" in Path(args[0]).name
                 args[0] = shutil.which("clang++" if cxx else "clang") or ("clang++" if cxx else "clang")
                 args.insert(1, "--target=" + arch.clang_target)
+    if (root / "fceux-am").is_dir() and not (root / "fceux-am/nes/gen/roms.h").is_file():
+        print('clangd: FCEUX resource header missing; run eval "$(./lab env)" then '
+              'make -C fceux-am ARCH=native rom (no ROM download required)')
     return write_database(root, commands)
 
 

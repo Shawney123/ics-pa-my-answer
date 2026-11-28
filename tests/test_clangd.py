@@ -13,6 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import clangd
+from architectures import ARCHITECTURES
 
 
 class CommandParserTests(unittest.TestCase):
@@ -74,6 +75,18 @@ class CommandParserTests(unittest.TestCase):
 
 
 class GenerationTests(unittest.TestCase):
+    def test_fceux_is_optional_and_uses_host_flags_for_every_isa(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertFalse(clangd.available(root, "fceux-am"))
+            (root / "fceux-am").mkdir()
+            self.assertTrue(clangd.available(root, "fceux-am"))
+        for arch in ARCHITECTURES.values():
+            for host_only in (False, True):
+                with self.subTest(isa=arch.isa, host_only=host_only):
+                    target = next(t for t in clangd.targets(arch, host_only) if t[0] == "fceux-am")
+                    self.assertEqual(target, ("fceux-am", "ARCH=native", "archive"))
+
     def test_missing_generated_headers_does_not_replace_database(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -110,9 +123,9 @@ class GenerationTests(unittest.TestCase):
             header.parent.mkdir(parents=True)
             header.write_text("/* shared header */")
 
-            def entry(path, compiler, arch):
+            def entry(path, compiler, arch, *extra):
                 return {"directory": str(root), "file": str(root / path),
-                        "arguments": [compiler, "-D" + arch, '-DARCH_H="arch/riscv.h"', "-c", "-o", "template.o", str(root / path)]}
+                        "arguments": [compiler, "-D" + arch, *extra, '-DARCH_H="arch/riscv.h"', "-c", "-o", "template.o", str(root / path)]}
 
             shared = "abstract-machine/klib/src/string.c"
             platform = "abstract-machine/am/src/native/platform.c"
@@ -122,6 +135,7 @@ class GenerationTests(unittest.TestCase):
                                    entry(platform, "gcc", "__ISA_NATIVE__")],
                 "nemu": [entry("nemu/src/monitor/sdb/expr.c", "gcc", "__GUEST_ISA__=riscv32")],
                 "nanos-lite": [entry(shared, "riscv64-linux-gnu-gcc", "__ISA_RISCV32__")],
+                "fceux-am": [entry("fceux-am/src/boards/108.cpp", "g++", "__ISA_NATIVE__", "-DPSS_STYLE=1")],
                 "am-kernels/tests/cpu-tests": [entry("am-kernels/tests/cpu-tests/tests/add.c",
                                                      "riscv64-linux-gnu-gcc", "__ISA_RISCV32__")],
             }
@@ -138,12 +152,13 @@ class GenerationTests(unittest.TestCase):
                     self.assertIn("-", flags)
                 return batches[path]
 
+            (root / "fceux-am").mkdir()
             (root / "nanos-lite").mkdir()
             (root / "navy-apps/libs/libc/include").mkdir(parents=True)
             (root / "navy-apps/libs/libc/include/elf.h").touch()
             (root / "am-kernels").mkdir()
             targets = (("tests/am-smoke", "ARCH=native"), ("nemu",),
-                       ("nanos-lite", "ARCH=riscv32-nemu"))
+                       ("nanos-lite", "ARCH=riscv32-nemu"), ("fceux-am", "ARCH=native", "archive"))
             with patch.object(clangd, "targets", return_value=targets), patch.object(clangd, "read_target", fake_read):
                 with contextlib.redirect_stdout(io.StringIO()):
                     database = clangd.generate(root, env)
@@ -156,6 +171,9 @@ class GenerationTests(unittest.TestCase):
             self.assertNotIn("--target=riscv32-unknown-elf", commands[str(root / platform)]["arguments"])
             self.assertIn("-D__ISA_NATIVE__", commands[str(root / platform)]["arguments"])
             self.assertIn("-D__GUEST_ISA__=riscv32", commands[str(root / "tests/expr-driver.c")]["arguments"])
+            fceux = commands[str(root / "fceux-am/src/boards/108.cpp")]["arguments"]
+            self.assertIn("-DPSS_STYLE=1", fceux)
+            self.assertNotIn("--target=riscv32-unknown-elf", fceux)
             self.assertEqual(env, original)
             self.assertEqual(config.read_text(), "/* student config */")
             self.assertEqual(list(root.glob(".compile_commands-*")), [])
@@ -177,6 +195,7 @@ class GenerationTests(unittest.TestCase):
         settings = json.loads((ROOT / ".vscode/settings.json").read_text())
         self.assertEqual(settings["C_Cpp.intelliSenseEngine"], "disabled")
         self.assertEqual(settings["clangd.path"], "/usr/bin/clangd")
+        self.assertEqual(settings["files.associations"][".clangd"], "yaml")
         self.assertIn("--query-driver=/usr/bin/gcc,/usr/bin/g++", settings["clangd.arguments"])
         config = (ROOT / ".clangd").read_text()
         self.assertNotIn("Suppress:", config)

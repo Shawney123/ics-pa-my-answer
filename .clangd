@@ -1,8 +1,9 @@
 # ./lab clangd derives the guest target from nemu/.config.
 CompileFlags:
   CompilationDatabase: .
+  # Keep warnings visible without promoting Clang-only warnings to editor errors.
   # GCC-only tuning options are irrelevant to clangd's semantic analysis.
-  Remove: [--param=*, -mstringop-strategy=*, -mno-inline-all-stringops]
+  Remove: [-Werror, --param=*, -mstringop-strategy=*, -mno-inline-all-stringops]
 ---
 # Native AM has int main(const char *args), its own freestanding entry point.
 If:
@@ -15,3 +16,9 @@ If:
   PathMatch: abstract-machine/am/include/arch/.*\.h
 CompileFlags:
   Add: [-include, stdint.h]
+---
+# amdev.h uses types declared by am.h and is normally included from it.
+If:
+  PathMatch: abstract-machine/am/include/amdev\.h
+CompileFlags:
+  Add: [-include, am.h]

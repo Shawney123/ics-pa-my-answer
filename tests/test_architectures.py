@@ -111,7 +111,8 @@ class ArchitectureTests(unittest.TestCase):
                 clangd.generate(root, {})
             self.assertEqual(database.read_text(), "preserved database")
             self.assertEqual(clangd.targets(arch.selected(root), True),
-                             (("tests/am-smoke", "ARCH=native"), ("nemu",), ("nemu/tools/gen-expr",)))
+                             (("tests/am-smoke", "ARCH=native"), ("nemu",), ("nemu/tools/gen-expr",),
+                              ("fceux-am", "ARCH=native", "archive")))
 
 
 if __name__ == "__main__":

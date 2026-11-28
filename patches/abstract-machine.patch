@@ -97,3 +97,21 @@
  CFLAGS  += -m32 -fno-pic -fno-omit-frame-pointer -march=i386
  CFLAGS  += -fcf-protection=none # remove endbr32 in Ubuntu 20.04 with a CPU newer than Comet Lake
  CFLAGS  += --param=min-pagesize=0 # fix warning about "array subscript 0 is outside array bounds"
+diff --git a/am/src/native/mpe.c b/am/src/native/mpe.c
+index a25c0fe..c36108b 100644
+--- a/am/src/native/mpe.c
++++ b/am/src/native/mpe.c
+@@ -1 +0,0 @@
+-#include <stdatomic.h>
+@@ -50 +49 @@ int atomic_xchg(int *addr, int newval) {
+-  return atomic_exchange((int *)addr, newval);
++  return __atomic_exchange_n(addr, newval, __ATOMIC_SEQ_CST);
+diff --git a/am/src/platform/nemu/mpe.c b/am/src/platform/nemu/mpe.c
+index 3ab5e4e..e0b97d3 100644
+--- a/am/src/platform/nemu/mpe.c
++++ b/am/src/platform/nemu/mpe.c
+@@ -2 +1,0 @@
+-#include <stdatomic.h>
+@@ -19 +18 @@ int atomic_xchg(int *addr, int newval) {
+-  return atomic_exchange(addr, newval);
++  return __atomic_exchange_n(addr, newval, __ATOMIC_SEQ_CST);
