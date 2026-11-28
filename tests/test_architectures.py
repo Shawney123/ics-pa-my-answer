@@ -54,19 +54,27 @@ class ArchitectureTests(unittest.TestCase):
                         make.assert_called_once_with("nemu")
 
     def test_am_and_navy_follow_config_and_native_override_is_explicit(self):
-        with patch.object(lab, "selected", return_value=arch.ARCHITECTURES["x86"]), patch.object(lab, "require_project"), patch.object(Path, "is_file", return_value=True), patch.object(lab, "make") as make:
-            lab.build("am")
-            make.assert_called_with("tests/am-smoke", "ARCH=x86-nemu")
-            lab.build("nanos")
-            make.assert_called_with("nanos-lite", "ARCH=x86-nemu")
-            lab.build("navy-dummy")
-            make.assert_called_with("navy-apps/tests/dummy", "ISA=x86")
-            lab.build("am", "native")
-            make.assert_called_with("tests/am-smoke", "ARCH=native")
-            with self.assertRaisesRegex(ValueError, "conflicts"):
-                lab.build("am-native", "x86-nemu")
-            with self.assertRaisesRegex(ValueError, "Unknown AM ARCH"):
-                lab.build("am", "../isa/riscv")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("abstract-machine/scripts/x86-nemu.mk", "abstract-machine/scripts/native.mk",
+                         "navy-apps/scripts/x86.mk"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            (root / "nanos-lite").mkdir()
+            with patch.object(lab, "ROOT", root), patch.object(lab, "selected", return_value=arch.ARCHITECTURES["x86"]), patch.object(lab, "make") as make:
+                lab.build("am")
+                make.assert_called_with("tests/am-smoke", "ARCH=x86-nemu")
+                lab.build("nanos")
+                make.assert_called_with("nanos-lite", "ARCH=x86-nemu")
+                lab.build("navy-dummy")
+                make.assert_called_with("navy-apps/tests/dummy", "ISA=x86")
+                lab.build("am", "native")
+                make.assert_called_with("tests/am-smoke", "ARCH=native")
+                with self.assertRaisesRegex(ValueError, "conflicts"):
+                    lab.build("am-native", "x86-nemu")
+                with self.assertRaisesRegex(ValueError, "Unknown AM ARCH"):
+                    lab.build("am", "../isa/riscv")
 
     def test_unknown_isa_and_non_executable_are_not_silently_run(self):
         with tempfile.TemporaryDirectory() as tmp:
