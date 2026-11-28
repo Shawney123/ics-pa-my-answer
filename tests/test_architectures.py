@@ -19,7 +19,8 @@ class ArchitectureTests(unittest.TestCase):
             with self.subTest(isa=isa):
                 self.assertTrue((ROOT / f"abstract-machine/scripts/{item.am}.mk").is_file())
                 self.assertTrue((ROOT / f"abstract-machine/am/include/{item.am_header}").is_file())
-                self.assertTrue((ROOT / f"navy-apps/scripts/{isa}.mk").is_file())
+                if (ROOT / "navy-apps").is_dir():
+                    self.assertTrue((ROOT / f"navy-apps/scripts/{isa}.mk").is_file())
                 self.assertTrue((ROOT / f"nemu/src/isa/{isa}/inst.c").is_file())
                 flags = [arg for _, *args in clangd.targets(item) for arg in args]
                 self.assertIn("ARCH=" + item.am, flags)
@@ -53,7 +54,7 @@ class ArchitectureTests(unittest.TestCase):
                         make.assert_called_once_with("nemu")
 
     def test_am_and_navy_follow_config_and_native_override_is_explicit(self):
-        with patch.object(lab, "selected", return_value=arch.ARCHITECTURES["x86"]), patch.object(lab, "make") as make:
+        with patch.object(lab, "selected", return_value=arch.ARCHITECTURES["x86"]), patch.object(lab, "require_project"), patch.object(Path, "is_file", return_value=True), patch.object(lab, "make") as make:
             lab.build("am")
             make.assert_called_with("tests/am-smoke", "ARCH=x86-nemu")
             lab.build("nanos")
@@ -84,7 +85,8 @@ class ArchitectureTests(unittest.TestCase):
             with self.subTest(isa=isa), patch.object(lab, "selected", return_value=item):
                 for stage in lab.load_stages():
                     for filename in stage["files"]:
-                        self.assertTrue((ROOT / filename).is_file(), filename)
+                        if Path(filename).parts[0] not in lab.INTRODUCED or (ROOT / Path(filename).parts[0]).is_dir():
+                            self.assertTrue((ROOT / filename).is_file(), filename)
                 cpu = lab.stage_by_id("pa2.cpu")
                 self.assertIn(f"nemu/src/isa/{isa}/inst.c", cpu["files"])
 

@@ -733,3 +733,28 @@
  }
 +
 +#endif
+--- a/scripts/native.mk
++++ b/scripts/native.mk
+@@ -18,9 +18,7 @@
+ 
+ include $(NEMU_HOME)/tools/difftest.mk
+ 
+-compile_git:
+-	$(call git_commit, "compile NEMU")
+-$(BINARY):: compile_git
++# Self-study: building/running/debugging has no Git side effects.
+ 
+ # Some convenient rules
+ 
+@@ -34,11 +32,9 @@
+ run-env: $(BINARY) $(DIFF_REF_SO)
+ 
+ run: run-env
+-	$(call git_commit, "run NEMU")
+ 	$(NEMU_EXEC)
+ 
+ gdb: run-env
+-	$(call git_commit, "gdb NEMU")
+ 	gdb -s $(BINARY) --args $(NEMU_EXEC)
+ 
+ clean-tools = $(dir $(shell find ./tools -maxdepth 2 -mindepth 2 -name "Makefile"))

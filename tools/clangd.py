@@ -11,6 +11,17 @@ import tempfile
 
 from architectures import Architecture, selected
 
+OPTIONAL_PROJECTS = {"am-kernels", "nanos-lite", "navy-apps"}
+
+
+def available(root: Path, path: str) -> bool:
+    project = Path(path).parts[0]
+    if project == "nanos-lite":
+        # Its loader consumes Navy's ELF/libc headers. Between the two fetch
+        # steps in 3.3, defer this guest target instead of inventing host flags.
+        return (root / project).is_dir() and (root / "navy-apps/libs/libc/include/elf.h").is_file()
+    return project not in OPTIONAL_PROJECTS or (root / project).is_dir()
+
 # Later entries win for shared sources: native AM stays native, while klib and
 # common headers follow the selected guest ISA. Never run optional app init rules.
 
@@ -137,6 +148,9 @@ def generate(root: Path, env: dict, host_only=False) -> Path:
     # or when invoked via a parallel parent make. Do not inherit its jobserver.
     env = {**env, "LC_ALL": "C", "MAKEFLAGS": "", "MFLAGS": ""}
     for path, *flags in targets(arch, host_only):
+        if not available(root, path):
+            print(f"clangd: skipping {path} (source or staged dependency not installed)")
+            continue
         for entry in read_target(root, env, path, *flags):
             commands[entry["file"]] = entry
     if not host_only:
@@ -170,9 +184,16 @@ def add_guest_headers(root, env, arch, commands):
     # Instead give make an in-memory manifest: compile each source with the same
     # AM rules, but NEVER execute or link this many-main dry-run-only target.
     source = "NAME = clangd-cpu-tests\nSRCS = $(sort $(wildcard tests/*.c))\ninclude $(AM_HOME)/Makefile\n"
-    for entry in read_target(root, env, "am-kernels/tests/cpu-tests", "-f", "-",
-                             "ARCH=" + arch.am, "image", source=source):
-        commands[entry["file"]] = entry
+    if (root / "am-kernels").is_dir():
+        entries = read_target(root, env, "am-kernels/tests/cpu-tests", "-f", "-",
+                              "ARCH=" + arch.am, "image", source=source)
+    else:
+        # PA0 still needs real guest AM/klib flags; host tooling supplies a tiny
+        # AM consumer without introducing the PA1 client project early.
+        entries = read_target(root, env, "tests/am-smoke", "ARCH=" + arch.am, "image")
+    for entry in entries:
+        if entry["file"] != str(root / "tests/am-smoke/main.c"):
+            commands[entry["file"]] = entry
     required = ("abstract-machine/klib/src/string.c", "nemu/src/monitor/sdb/expr.c",
                 "tests/am-smoke/main.c")
     missing = [path for path in required if str(root / path) not in commands]
@@ -216,7 +237,7 @@ def check(root: Path, host_only=False) -> int:
     logs.mkdir(parents=True, exist_ok=True)
     drivers = ",".join(filter(None, (shutil.which("gcc"), shutil.which("g++"))))
     failures = 0
-    files = check_files(selected(root), host_only)
+    files = [path for path in check_files(selected(root), host_only) if available(root, path)]
     for path in files:
         result = subprocess.run(
             [executable, f"--check={root / path}", f"--query-driver={drivers}", "--enable-config",

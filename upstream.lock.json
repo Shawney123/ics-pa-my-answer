@@ -25,26 +25,50 @@
     {
       "name": "am-kernels",
       "path": "am-kernels",
-      "repository": "NJU-ProjectN/am-kernels",
-      "ref": "ics2021",
-      "commit": "c4088239e2425ffcb3cccd0fd603872d6c745fbb",
-      "sha256": "47d284fad6188389fec1de64c1e045eaecf2c66f26f7dafe7c3637f7100a93e7"
+      "repository": "Shawney123/ics2026-am-kernels",
+      "ref": "main",
+      "commit": "16905f98d27c1193258ed609c687e880cf4f4efb",
+      "sha256": "952e35a6b8406e317e25c96a257585d9979b855b090e148aeda58a0ad5c04597",
+      "upstream": {
+        "repository": "NJU-ProjectN/am-kernels",
+        "ref": "ics2021",
+        "commit": "c4088239e2425ffcb3cccd0fd603872d6c745fbb",
+        "sha256": "47d284fad6188389fec1de64c1e045eaecf2c66f26f7dafe7c3637f7100a93e7"
+      },
+      "patches_applied": true,
+      "introduced": "1.1"
     },
     {
       "name": "nanos-lite",
       "path": "nanos-lite",
-      "repository": "NJU-ProjectN/nanos-lite",
-      "ref": "ics2021",
-      "commit": "2a141760e31be246a7316942293a97873925bc2f",
-      "sha256": "ef8f89231b92cb716e6f8880df0ed4557ccb62c8886da1740ce94536dbd5676e"
+      "repository": "Shawney123/ics2026-nanos-lite",
+      "ref": "main",
+      "commit": "963a97f17cbfb942b249b9f6dd1ee6e899dd99bb",
+      "sha256": "5d2d69d4289e9861bf469fb9fbeb2e3592916d644a37158215945de5470d6719",
+      "upstream": {
+        "repository": "NJU-ProjectN/nanos-lite",
+        "ref": "ics2021",
+        "commit": "2a141760e31be246a7316942293a97873925bc2f",
+        "sha256": "ef8f89231b92cb716e6f8880df0ed4557ccb62c8886da1740ce94536dbd5676e"
+      },
+      "patches_applied": true,
+      "introduced": "3.3"
     },
     {
       "name": "navy-apps",
       "path": "navy-apps",
-      "repository": "NJU-ProjectN/navy-apps",
-      "ref": "ics2024",
-      "commit": "d12fc38844a909502e9270686c04a577a0b85526",
-      "sha256": "d1458db52a84142c5dc2343aab032cb802255928afad5f54a5cb666064ce83b5"
+      "repository": "Shawney123/ics2026-navy-apps",
+      "ref": "main",
+      "commit": "bf6d2277a8fb0bcf2f0aafdcb23a6f4c01dce1e5",
+      "sha256": "a09a60b7a368333f437d94c8630dd7df9b7d9d73cf5945a4c1da3d2af6d55a21",
+      "upstream": {
+        "repository": "NJU-ProjectN/navy-apps",
+        "ref": "ics2024",
+        "commit": "d12fc38844a909502e9270686c04a577a0b85526",
+        "sha256": "d1458db52a84142c5dc2343aab032cb802255928afad5f54a5cb666064ce83b5"
+      },
+      "patches_applied": true,
+      "introduced": "3.3"
     },
     {
       "name": "fceux-am",

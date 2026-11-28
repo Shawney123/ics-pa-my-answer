@@ -12,9 +12,11 @@ endef
 # This file is also included by NEMU. Do not inject root targets there.
 ifeq ($(abspath $(CURDIR)),$(ICS_HOME))
 .DEFAULT_GOAL := help
-.PHONY: help doctor configure build run smoke test stages todo check clangd arch menuconfig
+.PHONY: help doctor configure build run smoke test stages todo check clangd arch menuconfig projects
 help:
 	@./lab --help
+projects:
+	@./lab projects
 arch:
 	@./lab arch
 menuconfig:

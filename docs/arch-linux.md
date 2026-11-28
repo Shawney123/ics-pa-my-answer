@@ -71,10 +71,10 @@ fatal error: gnu/stubs-ilp32.h: No such file or directory
 
 原 NEMU 在构建中尝试从 SSH 拉 Capstone。默认路径现在通过 `pkg-config` 获取系统头文件，
 运行时加载系统 `libcapstone.so`，不需 GitHub SSH key。
-Navy 的 newlib 和 compiler-rt 已固定版本并取好；缺失时给出显式 `lab fetch` 提示，
+Navy 的 newlib 和 compiler-rt 已固定版本，在 3.3 节获取 Navy 时一并取回；缺失时给出显式 `lab fetch` 提示，
 不在解析 Makefile 时悄悄拉仓库。
 
-系统 Capstone 必须支持所选 ISA；本轮只验证 RV32，未验证 LoongArch/x86/MIPS/RV64。
+系统 Capstone 使用所选 ISA；x86/MIPS/RV32/RV64 的宿主构建已验证。LoongArch32r 在系统 Capstone 5 下显示明确标注的原始指令字；这不等于反汇编器已支持其指令集。
 保留的 `USE_SYSTEM_CAPSTONE=0` 为上游自带依赖路径，需要自行准备其工具依赖，不是默认路线。
 
 ### 4. 环境变量与 zsh

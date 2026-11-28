@@ -138,6 +138,10 @@ class GenerationTests(unittest.TestCase):
                     self.assertIn("-", flags)
                 return batches[path]
 
+            (root / "nanos-lite").mkdir()
+            (root / "navy-apps/libs/libc/include").mkdir(parents=True)
+            (root / "navy-apps/libs/libc/include/elf.h").touch()
+            (root / "am-kernels").mkdir()
             targets = (("tests/am-smoke", "ARCH=native"), ("nemu",),
                        ("nanos-lite", "ARCH=riscv32-nemu"))
             with patch.object(clangd, "targets", return_value=targets), patch.object(clangd, "read_target", fake_read):

@@ -1,5 +1,8 @@
 # 按讲义推进：PA0–PA4
 
+> 分阶段源码：PA0 只保留 nemu、abstract-machine、fceux-am；1.1 执行 `bash init.sh am-kernels`；3.3 依次执行 `bash init.sh nanos-lite`、`bash init.sh navy-apps`。每次获取后刷新 `./lab clangd`。后文指向尚未获取项目的链接，在对应阶段下载后才存在。完整配套讲义：https://Shawney123.github.io/ics2026-guide/ics2026/ 。
+
+
 这不是替代讲义的答案教程，而是“讲义章节 → 当前代码入口 → 如何验证”的索引。
 先阅读对应讲义，再做实现；思考题与实验报告仍然由你独立完成。
 
@@ -175,7 +178,7 @@
 
 讲义：[3.3](../../ics-pa-gitbook/ics2026/3.3.html)。
 
-基础 newlib/compiler-rt 已取好。开始需要 Navy 文件镜像时，按讲义启用 `nanos-lite/Makefile` 的 HAS_NAVY，再执行 update。注意目前 loader/syscall 等仍会停在实验留白，框架可编译不等于 dummy 能在 OS 内运行。
+在 3.3 节获取 Navy 时，基础 newlib/compiler-rt 随其固定快照一同取回。开始需要 Navy 文件镜像时，按讲义启用 `nanos-lite/Makefile` 的 HAS_NAVY，再执行 update。注意目前 loader/syscall 等仍会停在实验留白，框架可编译不等于 dummy 能在 OS 内运行。
 
 入口：
 

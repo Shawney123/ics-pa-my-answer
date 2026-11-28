@@ -19,6 +19,7 @@ from architectures import ARCHITECTURES, binary, config_values, preset, selected
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ("pa1", "pa2-headless", "pa2")
+INTRODUCED = {"am-kernels": "1.1 (PA1)", "nanos-lite": "3.3 (PA3)", "navy-apps": "3.3 (PA3)"}
 PROJECTS = ("nemu", "abstract-machine", "am-kernels", "nanos-lite", "navy-apps", "fceux-am", "newlib", "compiler-rt")
 
 
@@ -37,7 +38,16 @@ def run(args, *, cwd=ROOT, capture=False, timeout=180):
                           stderr=subprocess.STDOUT if capture else None, timeout=timeout)
 
 
+def require_project(name):
+    if not (ROOT / name).is_dir():
+        chapter = INTRODUCED.get(name, "0.6 (PA0)")
+        raise ValueError(f"{name} is not installed yet (lecture {chapter}); run bash init.sh {name}")
+
+
 def make(path, *args):
+    project = Path(path).parts[0]
+    if project in PROJECTS:
+        require_project(project)
     return run(["make", "--no-print-directory", "-C", ROOT / path,
                 f"-j{min(os.cpu_count() or 2, 8)}", *args])
 
@@ -148,7 +158,7 @@ def fetch(name):
             if len(trees) != 1 or not trees[0].is_dir():
                 raise ValueError("Unexpected source archive layout")
             patch = ROOT / "patches" / (name + ".patch")
-            if patch.exists():
+            if patch.exists() and not project.get("patches_applied", False):
                 run(["patch", "--batch", "-p1", "-i", patch], cwd=trees[0])
             dest.parent.mkdir(parents=True, exist_ok=True)
             # copytree rolls across filesystems; move/rename(/tmp, /home) need not work.
@@ -211,11 +221,16 @@ def build(target, arch=None):
             raise ValueError("--arch conflicts with explicit legacy target")
         arch = alias_arch
     if target in ("am", "nanos"):
+        if target == "nanos":
+            require_project("nanos-lite")
         arch = arch or selected(ROOT).am
+        if target == "nanos" and arch != "native":
+            require_project("navy-apps")  # guest ELF/libc headers, also introduced in 3.3
         if not (ROOT / "abstract-machine/scripts" / (arch + ".mk")).is_file() or "/" in arch:
             raise ValueError(f"Unknown AM ARCH {arch!r}; see abstract-machine/scripts/*.mk")
         make("tests/am-smoke" if target == "am" else "nanos-lite", "ARCH=" + arch)
     elif target == "navy-dummy":
+        require_project("navy-apps")
         isa = arch or selected(ROOT).isa
         if not (ROOT / "navy-apps/scripts" / (isa + ".mk")).is_file() or "/" in isa:
             raise ValueError(f"Unknown Navy ISA {isa!r}")
@@ -277,6 +292,7 @@ def check_cpu(case=None):
     Never accept 'q', EOF or an interactive monitor's zero exit code as a pass.
     Build each image separately to avoid racing on shared AM libraries/logs.
     """
+    require_project("am-kernels")
     build("nemu")
     directory = ROOT / "am-kernels/tests/cpu-tests"
     sources = sorted((directory / "tests").glob("*.c"))
@@ -346,6 +362,7 @@ def main(argv=None):
     p = sub.add_parser("export", help="export a new repository with one initial commit, no upstream history")
     p.add_argument("destination", type=Path)
     p.add_argument("--bundle", type=Path, help="also write an offline-cloneable Git bundle")
+    sub.add_parser("projects", help="show installed projects and the lecture that introduces each")
     sub.add_parser("arch", help="list available ISAs and show the selected one")
     sub.add_parser("menuconfig", help="open the original NEMU architecture/configuration menu")
     sub.add_parser("env", help="print bash/zsh-compatible exports")
@@ -382,6 +399,9 @@ def main(argv=None):
         elif args.action == "export":
             from export import snapshot
             snapshot(ROOT, args.destination, args.bundle)
+        elif args.action == "projects":
+            for name in PROJECTS[:6]:
+                print(f"{'READY' if (ROOT / name).is_dir() else 'LATER':5} {name:18} lecture {INTRODUCED.get(name, '0.6 (PA0)')}")
         elif args.action == "arch":
             architectures()
         elif args.action == "menuconfig":
@@ -412,7 +432,9 @@ def main(argv=None):
                 print(f"{stage['id']:19} {stage['title']}  [lecture {', '.join(stage['lecture'])}]")
                 if args.action == "todo":
                     for path in stage["files"]:
-                        print("  ", path)
+                        project = Path(path).parts[0]
+                        suffix = f" [fetch at {INTRODUCED[project]}]" if project in INTRODUCED and not (ROOT / project).is_dir() else ""
+                        print("  ", path + suffix)
         elif args.action == "check":
             if args.case and args.stage != "pa2.cpu":
                 raise ValueError("--case is only supported by pa2.cpu")

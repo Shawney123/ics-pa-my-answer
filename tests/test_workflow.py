@@ -26,18 +26,20 @@ class ManifestTests(unittest.TestCase):
         for stage in stages:
             self.assertTrue(stage["acceptance"])
             for filename in stage["files"]:
-                self.assertTrue((ROOT / filename).is_file(), filename)
+                if Path(filename).parts[0] not in lab.INTRODUCED or (ROOT / Path(filename).parts[0]).is_dir():
+                    self.assertTrue((ROOT / filename).is_file(), filename)
             for chapter in stage["lecture"]:
                 self.assertRegex(chapter, r"^[0-4]\.\d+$")
 
-    def test_lock_is_pinned_and_all_projects_present(self):
+    def test_lock_is_pinned_and_pa0_projects_present(self):
         lock = json.loads((ROOT / "upstream.lock.json").read_text())
         self.assertRegex(lock["course"]["commit"], r"^[0-9a-f]{40}$")
         self.assertEqual(set(lab.PROJECTS), {p["name"] for p in lock["projects"]})
         for project in lock["projects"]:
             self.assertRegex(project["commit"], r"^[0-9a-f]{40}$")
             self.assertRegex(project["sha256"], r"^[0-9a-f]{64}$")
-            self.assertTrue((ROOT / project["path"]).is_dir())
+            if project["name"] in ("nemu", "abstract-machine", "fceux-am"):
+                self.assertTrue((ROOT / project["path"]).is_dir())
 
     def test_unknown_stage_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -129,6 +131,16 @@ class FetchTests(unittest.TestCase):
             lab.fetch("nemu")
         self.assertEqual((self.root / "nemu/file.txt").read_text(), "upstream\n")
 
+    def test_patched_mirror_snapshot_does_not_apply_upstream_patch_twice(self):
+        self.project["patches_applied"] = True
+        self.save_lock()
+        (self.root / "patches").mkdir()
+        (self.root / "patches/nemu.patch").write_text("invalid if applied twice")
+        with patch.object(lab, "ROOT", self.root), patch.object(lab.urllib.request, "urlopen", self.response), patch.object(lab, "run") as run:
+            lab.fetch("nemu")
+        run.assert_not_called()
+        self.assertEqual((self.root / "nemu/file.txt").read_text(), "upstream\n")
+
     def test_existing_student_work_never_overwritten(self):
         (self.root / "nemu").mkdir()
         (self.root / "nemu/file.txt").write_text("student changes")
@@ -188,6 +200,7 @@ class CpuCheckTests(unittest.TestCase):
 
     def test_empty_suite_is_not_a_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "am-kernels").mkdir()
             with patch.object(lab, "ROOT", Path(tmp)), patch.object(lab, "build"):
                 with self.assertRaisesRegex(ValueError, "empty suite"):
                     lab.check_cpu()
