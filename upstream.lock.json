@@ -27,8 +27,8 @@
       "path": "am-kernels",
       "repository": "Shawney123/am-kernels",
       "ref": "main",
-      "commit": "526b48ca1855ec533ac10ce7438b6bcd8315244e",
-      "sha256": "684fd1428419cfb210b006b4e3236a5c66df7c7cab635530fd1bedffa20a168f",
+      "commit": "f616e08992ad385067144563d253e0c54dae45af",
+      "sha256": "0651180d2cae9f551382865bf07da296f7f266f5bdbee039d94b0adb4b20e7a2",
       "upstream": {
         "repository": "NJU-ProjectN/am-kernels",
         "ref": "ics2021",
@@ -43,8 +43,8 @@
       "path": "nanos-lite",
       "repository": "Shawney123/nanos-lite",
       "ref": "main",
-      "commit": "c60ac04d87894c044ce6fc83d7718de27939f380",
-      "sha256": "017cf23a2f8528daeaedf35dff074701b3d7f825d594a484ab842345060c3ec4",
+      "commit": "48be3698bb4076f29ec81d4ebd3d41259bd73288",
+      "sha256": "954163207ed0b7ab75c7211aa62bd904b3b3ec8caa92023d449b2e1112991268",
       "upstream": {
         "repository": "NJU-ProjectN/nanos-lite",
         "ref": "ics2021",
@@ -59,8 +59,8 @@
       "path": "navy-apps",
       "repository": "Shawney123/navy-apps",
       "ref": "main",
-      "commit": "339ddcf14eda238914667433dc8233bc1f15e9b7",
-      "sha256": "3baa40a29b172a242c0855b624861f3d68e8efff08072155ddd381eadda7da78",
+      "commit": "c71818a4c0e3cb8beb7085a9159b80934d12f3e1",
+      "sha256": "568664475a6e669a73d37741cb71353ef1aa8a8eb3a3a7f076d3997759eca738",
       "upstream": {
         "repository": "NJU-ProjectN/navy-apps",
         "ref": "ics2024",
