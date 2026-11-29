@@ -115,3 +115,131 @@ index 3ab5e4e..e0b97d3 100644
 @@ -19 +18 @@ int atomic_xchg(int *addr, int newval) {
 -  return atomic_exchange(addr, newval);
 +  return __atomic_exchange_n(addr, newval, __ATOMIC_SEQ_CST);
+diff --git a/am/src/native/cte.c b/am/src/native/cte.c
+index 47e1545..e557390 100644
+--- a/am/src/native/cte.c
++++ b/am/src/native/cte.c
+@@ -185,0 +186,3 @@ void yield() {
++  // Keep native device-only interrupt tests responsive without a rendering loop.
++  void __am_input_poll();
++  __am_input_poll();
+diff --git a/am/src/native/ioe.c b/am/src/native/ioe.c
+index 273e67e..6080e62 100644
+--- a/am/src/native/ioe.c
++++ b/am/src/native/ioe.c
+@@ -9,0 +10 @@ void __am_input_init();
++void __am_input_poll();
+@@ -80,0 +82 @@ static void do_io(int reg, void *buf) {
++  __am_input_poll();
+diff --git a/am/src/native/ioe/gpu.c b/am/src/native/ioe/gpu.c
+index b57586b..247b2ed 100644
+--- a/am/src/native/ioe/gpu.c
++++ b/am/src/native/ioe/gpu.c
+@@ -3,0 +4,2 @@
++#include <stdio.h>
++#include <stdlib.h>
+@@ -14,2 +15,0 @@ const int disp_w = 400, disp_h = 300;
+-#define FPS   60
+-
+@@ -24,4 +24,11 @@ static SDL_Surface *surface = NULL;
+-static Uint32 texture_sync(Uint32 interval, void *param) {
+-  SDL_BlitScaled(surface, NULL, SDL_GetWindowSurface(window), NULL);
+-  SDL_UpdateWindowSurface(window);
+-  return interval;
++static void sdl_fail(const char *operation) {
++  fprintf(stderr, "native GPU: %s failed: %s\n", operation, SDL_GetError());
++  abort();
++}
++
++static void present() {
++  // Window surfaces must be accessed on the video thread, not an SDL timer.
++  SDL_Surface *target = SDL_GetWindowSurface(window);
++  if (target == NULL) sdl_fail("SDL_GetWindowSurface");
++  if (SDL_BlitScaled(surface, NULL, target, NULL) < 0) sdl_fail("SDL_BlitScaled");
++  if (SDL_UpdateWindowSurface(window) < 0) sdl_fail("SDL_UpdateWindowSurface");
+@@ -31 +38,2 @@ void __am_gpu_init() {
+-  SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER);
++  if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) < 0) sdl_fail("SDL_Init");
++  // This backend uses software surfaces, not an OpenGL context.
+@@ -34 +42,2 @@ void __am_gpu_init() {
+-      WINDOW_W, WINDOW_H, SDL_WINDOW_OPENGL);
++      WINDOW_W, WINDOW_H, 0);
++  if (window == NULL) sdl_fail("SDL_CreateWindow");
+@@ -37 +46 @@ void __am_gpu_init() {
+-  SDL_AddTimer(1000 / FPS, texture_sync, NULL);
++  if (surface == NULL) sdl_fail("SDL_CreateRGBSurface");
+@@ -54,7 +63,11 @@ void __am_gpu_fbdraw(AM_GPU_FBDRAW_T *ctl) {
+-  if (w == 0 || h == 0) return;
+-  feclearexcept(-1);
+-  SDL_Surface *s = SDL_CreateRGBSurfaceFrom(ctl->pixels, w, h, 32, w * sizeof(uint32_t),
+-      RMASK, GMASK, BMASK, AMASK);
+-  SDL_Rect rect = { .x = x, .y = y };
+-  SDL_BlitSurface(s, NULL, surface, &rect);
+-  SDL_FreeSurface(s);
++  if (w > 0 && h > 0) {
++    feclearexcept(FE_ALL_EXCEPT);
++    SDL_Surface *s = SDL_CreateRGBSurfaceFrom(ctl->pixels, w, h, 32, w * sizeof(uint32_t),
++        RMASK, GMASK, BMASK, AMASK);
++    if (s == NULL) sdl_fail("SDL_CreateRGBSurfaceFrom");
++    SDL_Rect rect = { .x = x, .y = y };
++    if (SDL_BlitSurface(s, NULL, surface, &rect) < 0) sdl_fail("SDL_BlitSurface");
++    SDL_FreeSurface(s);
++  }
++  // AM clients may submit a frame with a zero-sized, sync-only write.
++  if (ctl->sync) present();
+diff --git a/am/src/native/ioe/input.c b/am/src/native/ioe/input.c
+index eb591b8..dd989ef 100644
+--- a/am/src/native/ioe/input.c
++++ b/am/src/native/ioe/input.c
+@@ -2,0 +3,2 @@
++#include <stdio.h>
++#include <stdlib.h>
+@@ -9,0 +12,2 @@ static SDL_mutex *key_queue_lock = NULL;
++static SDL_threadID video_thread;
++static bool quit_requested;
+@@ -15,0 +20,5 @@ static int keymap[256] = {
++static void sdl_fail(const char *operation) {
++  fprintf(stderr, "native input: %s failed: %s\n", operation, SDL_GetError());
++  abort();
++}
++
+@@ -19 +28,7 @@ static int event_thread(void *args) {
+-    SDL_WaitEvent(&event);
++    // PeepEvents only consumes the queue. PumpEvents/WaitEvent would call the
++    // window backend from this worker, which is not the SDL video thread.
++    int count = SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT);
++    if (count <= 0) {
++      SDL_Delay(1);
++      continue;
++    }
+@@ -21 +36,4 @@ static int event_thread(void *args) {
+-      case SDL_QUIT: halt(0);
++      case SDL_QUIT:
++        // SDL teardown must not race ongoing rendering on the video thread.
++        __atomic_store_n(&quit_requested, true, __ATOMIC_RELEASE);
++        return 0;
+@@ -27 +45,2 @@ static int event_thread(void *args) {
+-        if (keymap[scancode] != 0) {
++        if (scancode >= 0 && scancode < (int)(sizeof(keymap) / sizeof(keymap[0]))
++            && keymap[scancode] != 0) {
+@@ -30,2 +49,5 @@ static int event_thread(void *args) {
+-          key_queue[key_r] = am_code;
+-          key_r = (key_r + 1) % KEY_QUEUE_LEN;
++          int next = (key_r + 1) % KEY_QUEUE_LEN;
++          if (next != key_f) {
++            key_queue[key_r] = am_code;
++            key_r = next;
++          }
+@@ -41,0 +64,6 @@ static int event_thread(void *args) {
++void __am_input_poll() {
++  if (video_thread == 0 || SDL_ThreadID() != video_thread) return;
++  SDL_PumpEvents();
++  if (__atomic_load_n(&quit_requested, __ATOMIC_ACQUIRE)) halt(0);
++}
++
+@@ -42,0 +71 @@ void __am_input_init() {
++  video_thread = SDL_ThreadID();
+@@ -44 +73,2 @@ void __am_input_init() {
+-  SDL_CreateThread(event_thread, "event thread", NULL);
++  if (key_queue_lock == NULL) sdl_fail("SDL_CreateMutex");
++  if (SDL_CreateThread(event_thread, "event thread", NULL) == NULL) sdl_fail("SDL_CreateThread");

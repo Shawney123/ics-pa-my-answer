@@ -1,5 +1,32 @@
 # 验证记录
 
+## Native SDL 桌面窗口崩溃复查
+
+用户在真实桌面运行 FCEUX 时遇到 SIGSEGV。core 显示崩溃线程是 `SDLTimer`，
+调用链包含 `texture_sync` 和 SDL 窗口 surface 操作。上次 dummy 后端的验证不足以覆盖此问题。
+
+修复提供的 native 后端，不修改实验解答：
+
+- 去掉软件 surface 窗口的 OpenGL 标志；初始化及 surface 操作失败时报告具体 SDL 错误。
+- 去掉后台绘图定时器，在 `AM_GPU_FBDRAW.sync` 时同步提交一帧，包含零尺寸的 sync-only 写入。
+- 由视频线程泵送窗口事件；后台输入线程只消费事件队列。关闭请求交回视频线程执行退出，
+  避免工作线程退出触发 SDL 清理与绘图并发。IO 调用和 native yield 都会泵送事件。
+- 输入 scancode 进行边界检查，队列满时不覆盖尚未读取的位置。
+
+实际验证：
+
+- 当前 Wayland 桌面后端正常显示 Mario 标题画面，以约 59–60 FPS 运行。
+- 用只注入到被测进程的 SDL 按键事件模拟 I/START，画面进入 World 1-1 开始界面；
+  不代表人工验证了所有实体按键、声音或长时间游戏。
+- Wayland、X11/XWayland、dummy 各提交 240 帧，然后注入 SDL_QUIT，程序均返回 0。
+  运行探针断言窗口 surface 操作及事件泵送位于初始化视频的线程，未发现违例。
+- native am-tests 的 timer/yield 用例运行后可正常退出；基础 smoke 通过。
+- 本地已有 am-kernels 后的 19 个 clangd 代表文件通过；另外单独检查四个修改的 native 文件均通过。
+- 独立 PA0 副本中 51 个工具测试通过，包括两个新的无窗口 GPU 回归检查。
+  两个新检查对原后端均失败，对修复后后端均通过。
+
+旧记录中的“无窗口运行通过”只描述当时范围，不等于桌面兼容性结论。
+
 ## FCEUX 实际 native 构建复查
 
 GCC 16.2.1，保留 AM Makefile 的 `-Wall -Werror`：
