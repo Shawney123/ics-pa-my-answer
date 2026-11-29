@@ -91,8 +91,8 @@
       "path": "fceux-am",
       "repository": "Shawney123/fceux-am",
       "ref": "main",
-      "commit": "be92691952babb51f80b90cfb19c9a8b04859d0c",
-      "sha256": "356170fe0c5312df5772e64cd737b29dc2bd2f74499a6b445ec8c7c300ba8ab7",
+      "commit": "d9bf9322784478d174d95fcc7c286a536178efd9",
+      "sha256": "1be6e625520e0f0997012ffdb635353e87dd6ce87b27b6ea4789c2e06302a343",
       "upstream": {
         "repository": "NJU-ProjectN/fceux-am",
         "ref": "ics2021",

@@ -1,5 +1,21 @@
 # 验证记录
 
+## FCEUX 实际 native 构建复查
+
+GCC 16.2.1，保留 AM Makefile 的 `-Wall -Werror`：
+
+- 给包含成员函数的 `FCEUS` 结构体补充 tag，解决 `non-c-typedef-for-linkage`。
+- 删除 iNES 加载中计算后没有消费者的局部 MD5 代码，解决 `unused-but-set-variable`；
+  `CheckHInfo()` 中用于 ROM 检查的另一份 MD5 计算保持不变。
+- native image 编译和链接通过。使用本地已有 Mario ROM，以 SDL dummy 视频/音频后端限时运行 5 秒，
+  成功加载 ROM、初始化视频，并连续报告约 62 FPS；最终由测试超时终止，不是游戏自行退出。
+  此项不等于人工确认真实窗口、键盘或声音。
+- 18 个 clangd 代表文件和 47 个现有工具回归测试通过。
+- 新增两个使用真实 Make 参数和宿主 G++ 的定点回归检查，保留 `-Werror`，不依赖游戏 ROM。
+  它们覆盖包含 `fceu.h` 的 mapper 和 iNES 加载代码，不再只依赖 clangd 验证 GCC 构建。
+  在独立 PA0 副本中共 49 个工具测试全部通过；这两个检查对修复前源码均失败，对修复后源码均通过。
+- 没有修改实验留白；ROM、生成资源和构建文件不纳入发布。
+
 ## PA0 编辑器复查
 
 在只初始化 NEMU、AM、FCEUX 的 RV32 工作区检查：编译数据库共 258 条，
