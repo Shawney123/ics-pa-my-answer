@@ -107,6 +107,7 @@ make -C am-kernels/tests/am-tests ARCH=native mainargs=k run
 ```
 
 根目录的 `make` / `make build` 默认直接调用 NEMU 的 Makefile；工具帮助用 `make help` 或 `./lab --help`。
+根目录执行 `make clean` 等价于 `make -C nemu clean`，仅清理 NEMU 构建产物，保留源码和 `.config`；未初始化 NEMU 时不下载任何项目。
 阅读 1.3 节的编译命令时，在根目录执行：
 
 ```bash

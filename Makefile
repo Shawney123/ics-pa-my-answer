@@ -12,7 +12,7 @@ endef
 # This file is also included by NEMU. Do not inject root targets there.
 ifeq ($(abspath $(CURDIR)),$(ICS_HOME))
 .DEFAULT_GOAL := all
-.PHONY: all help doctor configure build run smoke test stages todo check clangd arch menuconfig projects
+.PHONY: all help doctor configure build clean run smoke test stages todo check clangd arch menuconfig projects
 # Use recursive Make rather than a Python wrapper so -n/-B and the jobserver
 # reach the actual compiler rules. Reading 1.3 must not require a special mode.
 all:
@@ -21,6 +21,13 @@ ifeq ($(wildcard $(NEMU_HOME)/src/nemu-main.c),)
 	@exit 2
 else
 	$(MAKE) -C "$(NEMU_HOME)"
+endif
+# Match the default build without removing configuration or fetching projects.
+clean:
+ifneq ($(wildcard $(NEMU_HOME)/src/nemu-main.c),)
+	$(MAKE) -C "$(NEMU_HOME)" clean
+else
+	@echo 'NEMU sources not initialized; nothing to clean.'
 endif
 help:
 	@./lab --help

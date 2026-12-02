@@ -59,6 +59,36 @@ class MakeEntryTests(unittest.TestCase):
         self.assertIn("NEMU_BUILD", (nemu / "built").read_text())
         self.assertFalse((self.root / "lab-called").exists())
 
+    def test_clean_delegates_to_nemu_and_preserves_sources_and_config(self):
+        nemu = self.install_nemu()
+        with (nemu / "Makefile").open("a") as makefile:
+            makefile.write(".PHONY: clean\nclean:\n\trm -rf build\n")
+        artifact = nemu / "build/example.o"
+        artifact.parent.mkdir()
+        artifact.write_text("generated object")
+        config = nemu / ".config"
+        config.write_text('CONFIG_ISA="riscv32"\n')
+        source = nemu / "src/nemu-main.c"
+        source.write_text("/* student work */\n")
+        preview = self.make("-n", "clean")
+        self.assertEqual(preview.returncode, 0, preview.stdout + preview.stderr)
+        self.assertIn("rm -rf build", preview.stdout)
+        self.assertTrue(artifact.exists())
+        for _ in range(2):
+            result = self.make("clean")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse(artifact.parent.exists())
+            self.assertEqual(config.read_text(), 'CONFIG_ISA="riscv32"\n')
+            self.assertEqual(source.read_text(), "/* student work */\n")
+            self.assertFalse((self.root / "lab-called").exists())
+
+    def test_clean_without_nemu_does_not_fetch_or_invoke_lab(self):
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("nothing to clean", result.stdout)
+        self.assertFalse((self.root / "nemu").exists())
+        self.assertFalse((self.root / "lab-called").exists())
+
     def test_help_and_other_build_targets_remain_explicit(self):
         result = self.make("help")
         self.assertEqual(result.returncode, 0, result.stderr)
