@@ -117,7 +117,9 @@ def parse_commands(output: str, cwd: Path) -> list[dict]:
         directory = directories[-1]
         source = (directory / sources[0]).resolve()
         compiler = shutil.which(args[0])
-        args[0] = str(Path(compiler).resolve()) if compiler else args[0]
+        # Keep the driver basename: ccache/compiler wrappers can dispatch by argv[0].
+        # Resolving g++ -> ccache would turn compiler flags into ccache options.
+        args[0] = str(Path(compiler).absolute()) if compiler else args[0]
         entries.append({"directory": str(directory), "file": str(source), "arguments": args})
     if len(directories) != 1:
         raise ValueError("Incomplete make output: missing Leaving directory")

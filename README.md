@@ -106,6 +106,19 @@ make -C nemu menuconfig
 make -C am-kernels/tests/am-tests ARCH=native mainargs=k run
 ```
 
+根目录的 `make` / `make build` 默认直接调用 NEMU 的 Makefile；工具帮助用 `make help` 或 `./lab --help`。
+阅读 1.3 节的编译命令时，在根目录执行：
+
+```bash
+make -C nemu -nB  # 明确检查 NEMU；也可 cd nemu 后执行 make -nB
+make -nB         # 根目录默认构建 NEMU，也会展开真实编译命令
+```
+
+`-n` 打印通常将执行的配方，`-B` 强制重新考虑目标，便于观察已构建文件的编译命令。
+编译参数以你当前的 `nemu/.config` 为准，不要求与讲义示例逐字相同。
+递归 `$(MAKE)` 在 `-n` 下仍会进入子 Make，以打印子项目配方；Makefile 解析中的 `$(shell ...)`
+和配置检查仍可能执行，因此它不等于任意 Makefile 的完全无副作用预览。
+
 不修改 `.bashrc` / `.zshrc`。切换架构、设备配置、移动工程或获取新项目后刷新 clangd。
 LoongArch32r 客户机 ABI 不受 LLVM 支持，使用 `./lab clangd --host-only`。
 

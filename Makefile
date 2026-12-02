@@ -11,8 +11,17 @@ endef
 
 # This file is also included by NEMU. Do not inject root targets there.
 ifeq ($(abspath $(CURDIR)),$(ICS_HOME))
-.DEFAULT_GOAL := help
-.PHONY: help doctor configure build run smoke test stages todo check clangd arch menuconfig projects
+.DEFAULT_GOAL := all
+.PHONY: all help doctor configure build run smoke test stages todo check clangd arch menuconfig projects
+# Use recursive Make rather than a Python wrapper so -n/-B and the jobserver
+# reach the actual compiler rules. Reading 1.3 must not require a special mode.
+all:
+ifeq ($(wildcard $(NEMU_HOME)/src/nemu-main.c),)
+	@echo 'NEMU sources missing; run bash init.sh nemu (lecture 0.6).' >&2
+	@exit 2
+else
+	$(MAKE) -C "$(NEMU_HOME)"
+endif
 help:
 	@./lab --help
 projects:
@@ -25,8 +34,12 @@ doctor:
 	@./lab doctor
 configure:
 	@./lab configure $(if $(PROFILE),$(PROFILE),pa1) $(if $(ISA),--isa $(ISA),) $(if $(FORCE),--force,)
+ifeq ($(if $(TARGET),$(TARGET),nemu),nemu)
+build: all
+else
 build:
-	@./lab build $(if $(TARGET),$(TARGET),nemu) $(if $(ARCH),--arch $(ARCH),)
+	@./lab build $(TARGET) $(if $(ARCH),--arch $(ARCH),)
+endif
 run:
 	@./lab run
 smoke:

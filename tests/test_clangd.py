@@ -52,6 +52,18 @@ class CommandParserTests(unittest.TestCase):
         self.assertEqual([Path(e["file"]).name for e in entries], ["actual.c", "app.cpp", "trap.S"])
         self.assertIn("-std=c++17", entries[1]["arguments"])
 
+    def test_compiler_wrapper_symlink_preserves_driver_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wrapper = root / "ccache"
+            wrapper.touch()
+            driver = root / "g++"
+            driver.symlink_to(wrapper)
+            with patch.object(clangd.shutil, "which", return_value=str(driver)):
+                entries = clangd.parse_commands("g++ -std=c++17 -c main.cpp", root)
+            self.assertEqual(entries[0]["arguments"][0], str(driver))
+            self.assertNotEqual(entries[0]["arguments"][0], str(wrapper))
+
     def test_compound_compiler_recipe_fails_loudly(self):
         with self.assertRaisesRegex(ValueError, "compound"):
             clangd.parse_commands("gcc -c main.c && echo done", Path("/tmp"))

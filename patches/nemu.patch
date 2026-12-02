@@ -32,13 +32,15 @@
 +tools/spike-diff/repo/
 --- a/Makefile
 +++ b/Makefile
-@@ -12,6 +12,10 @@
+@@ -12,6 +12,12 @@
  #
  # See the Mulan PSL v2 for more details.
  #**************************************************************************************/
 +
 +# Resolve from this Makefile, not shell startup files.
-+NEMU_HOME ?= $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
++ifndef NEMU_HOME
++NEMU_HOME := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
++endif
 +AM_HOME ?= $(abspath $(NEMU_HOME)/../abstract-machine)
  
  # Sanity check

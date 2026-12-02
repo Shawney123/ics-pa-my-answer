@@ -11,8 +11,8 @@
       "path": "nemu",
       "repository": "Shawney123/nemu",
       "ref": "main",
-      "commit": "c6d764e3216cdaf1edb56a64be038873b17bf187",
-      "sha256": "7407d41ed6bbe6c4f9856cb6bdf365f97fd438ef055b301828b39e9739dcd0ee",
+      "commit": "b9741022b386559209aebbcf6ed67a0dfca45dab",
+      "sha256": "cb459dc2e86a0eabd4518b646b0fe21ae247ab009d6ff69683cd0ae8e4f2264c",
       "upstream": {
         "repository": "NJU-ProjectN/nemu",
         "ref": "ics2024",
