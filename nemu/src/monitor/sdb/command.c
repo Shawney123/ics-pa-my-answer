@@ -14,33 +14,39 @@
 ***************************************************************************************/
 
 /* Infrastructure: parsing and routing, not the PA1 command implementations. */
-#include <ctype.h>
-#include <cpu/cpu.h>
 #include "sdb.h"
+#include <cpu/cpu.h>
+#include <ctype.h>
 
-static int cmd_help(char *args);
-static int cmd_continue(char *args) { cpu_exec((uint64_t)-1); return 0; }
-static int cmd_quit(char *args) { nemu_state.state = NEMU_QUIT; return -1; }
+static int cmd_help(char* args);
+static int cmd_continue(char* args) {
+  cpu_exec((uint64_t)-1);
+  return 0;
+}
+static int cmd_quit(char* args) {
+  nemu_state.state = NEMU_QUIT;
+  return -1;
+}
 
 typedef struct {
-  const char *name;
-  const char *description;
-  int (*handler)(char *args);
+  const char* name;
+  const char* description;
+  int (*handler)(char* args);
 } Command;
 
 static const Command commands[] = {
-  {"help", "Display help [COMMAND]", cmd_help},
-  {"c", "Continue execution", cmd_continue},
-  {"q", "Exit NEMU", cmd_quit},
-  {"si", "PA1.1: execute [N] instructions", cmd_si},
-  {"info", "PA1.1/PA1.3: show r(egisters) or w(atchpoints)", cmd_info},
-  {"x", "PA1.1: examine N words at EXPR", cmd_x},
-  {"p", "PA1.2: evaluate EXPR", cmd_p},
-  {"w", "PA1.3: watch EXPR", cmd_w},
-  {"d", "PA1.3: delete watchpoint N", cmd_d},
+    {"help", "Display help [COMMAND]", cmd_help},
+    {"c", "Continue execution", cmd_continue},
+    {"q", "Exit NEMU", cmd_quit},
+    {"si", "PA1.1: execute [N] instructions", cmd_si},
+    {"info", "PA1.1/PA1.3: show r(egisters) or w(atchpoints)", cmd_info},
+    {"x", "PA1.1: examine N words at EXPR", cmd_x},
+    {"p", "PA1.2: evaluate EXPR", cmd_p},
+    {"w", "PA1.3: watch EXPR", cmd_w},
+    {"d", "PA1.3: delete watchpoint N", cmd_d},
 };
 
-static int cmd_help(char *args) {
+static int cmd_help(char* args) {
   for (size_t i = 0; i < ARRLEN(commands); i++) {
     if (args == NULL || strcmp(args, commands[i].name) == 0) {
       printf("%s - %s\n", commands[i].name, commands[i].description);
@@ -52,15 +58,19 @@ static int cmd_help(char *args) {
 }
 
 /* Mutates line, borrows args only for this call; no strtok global state. */
-int sdb_dispatch(char *line) {
-  char *cmd = line;
+/*
+  解析执行命令
+  在 nemu/src/monitor/sdb/sdb.c:27 被调用
+*/
+int sdb_dispatch(char* line) {
+  char* cmd = line;
   while (isspace((unsigned char)*cmd)) cmd++;
   if (!*cmd) return 0;
-  char *args = cmd;
+  char* args = cmd;
   while (*args && !isspace((unsigned char)*args)) args++;
   if (*args) *args++ = '\0';
   while (isspace((unsigned char)*args)) args++;
-  char *end = args + strlen(args);
+  char* end = args + strlen(args);
   while (end > args && isspace((unsigned char)end[-1])) *--end = '\0';
   if (!*args) args = NULL;
 

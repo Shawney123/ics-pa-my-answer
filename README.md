@@ -106,8 +106,36 @@ make -C nemu menuconfig
 make -C am-kernels/tests/am-tests ARCH=native mainargs=k run
 ```
 
+根目录的 `make` / `make build` 默认直接调用 NEMU 的 Makefile；工具帮助用 `make help` 或 `./lab --help`。
+根目录执行 `make clean` 等价于 `make -C nemu clean`，仅清理 NEMU 构建产物，保留源码和 `.config`；未初始化 NEMU 时不下载任何项目。
+阅读 1.3 节的编译命令时，在根目录执行：
+
+```bash
+make -C nemu -nB  # 明确检查 NEMU；也可 cd nemu 后执行 make -nB
+make -nB         # 根目录默认构建 NEMU，也会展开真实编译命令
+```
+
+`-n` 打印通常将执行的配方，`-B` 强制重新考虑目标，便于观察已构建文件的编译命令。
+编译参数以你当前的 `nemu/.config` 为准，不要求与讲义示例逐字相同。
+递归 `$(MAKE)` 在 `-n` 下仍会进入子 Make，以打印子项目配方；Makefile 解析中的 `$(shell ...)`
+和配置检查仍可能执行，因此它不等于任意 Makefile 的完全无副作用预览。
+
 不修改 `.bashrc` / `.zshrc`。切换架构、设备配置、移动工程或获取新项目后刷新 clangd。
 LoongArch32r 客户机 ABI 不受 LLVM 支持，使用 `./lab clangd --host-only`。
+
+## 代码格式
+
+C/C++ 代码通过根目录 `.clang-format` 使用 Google 风格，保留现有头文件包含顺序和注释换行。
+部分上游头文件依赖包含顺序，因此关闭自动排序。安装 `clang-format` 后执行：
+
+```bash
+make format        # 格式化已跟踪和新加入的 C/C++ 源码
+make format-check  # 只检查格式，适合提交前运行
+```
+
+本次使用 clang-format 23.1.5；请使用支持 `.clang-format-ignore` 的版本。
+第三方 Kconfig 工具、libgcc 和 MMC 头文件、内嵌 ROM 数据和生成文件保持原格式。汇编文件不参与格式化。
+VS Code 中 C/C++ 的格式化由 clangd 读取同一份配置。
 
 ## 保存实验进度
 

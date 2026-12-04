@@ -10,6 +10,14 @@
   "C_Cpp.intelliSenseEngine": "disabled",
   "C_Cpp.errorSquiggles": "disabled",
   "files.associations": {
-    ".clangd": "yaml"
-  }
+    ".clangd": "yaml",
+    ".clang-format": "yaml"
+  },
+  "[c]": {
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+  },
+  "[cpp]": {
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+  },
+  "makefile.configureOnOpen": false
 }

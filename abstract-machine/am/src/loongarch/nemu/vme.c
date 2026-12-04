@@ -6,7 +6,7 @@
 static void* (*pgalloc_usr)(int) = NULL;
 static void (*pgfree_usr)(void*) = NULL;
 static int vme_enable = 0;
-static PTE *cur_pdir = NULL;
+static PTE* cur_pdir = NULL;
 
 bool vme_init(void* (*pgalloc_f)(int), void (*pgfree_f)(void*)) {
   pgalloc_usr = pgalloc_f;
@@ -15,28 +15,22 @@ bool vme_init(void* (*pgalloc_f)(int), void (*pgfree_f)(void*)) {
   return true;
 }
 
-void protect(AddrSpace *as) {
+void protect(AddrSpace* as) {
   as->ptr = (PTE*)(pgalloc_usr(PGSIZE));
   as->pgsize = PGSIZE;
   as->area = USER_SPACE;
 }
 
-void unprotect(AddrSpace *as) {
-}
+void unprotect(AddrSpace* as) {}
 
-void __am_get_cur_as(Context *c) {
-  c->pdir = (vme_enable ? cur_pdir : NULL);
-}
+void __am_get_cur_as(Context* c) { c->pdir = (vme_enable ? cur_pdir : NULL); }
 
-void __am_switch(Context *c) {
+void __am_switch(Context* c) {
   if (vme_enable && c->pdir != NULL) {
     cur_pdir = c->pdir;
   }
 }
 
-void map(AddrSpace *as, void *va, void *pa, int prot) {
-}
+void map(AddrSpace* as, void* va, void* pa, int prot) {}
 
-Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
-  return NULL;
-}
+Context* ucontext(AddrSpace* as, Area kstack, void* entry) { return NULL; }

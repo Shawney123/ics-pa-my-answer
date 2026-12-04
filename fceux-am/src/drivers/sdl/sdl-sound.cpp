@@ -31,9 +31,7 @@ static int s_BufferSize;
 /**
  * Initialize the audio subsystem.
  */
-  int
-InitSound()
-{
+int InitSound() {
 #if SOUND_CONFIG == SOUND_NONE
   return 1;
 #endif
@@ -78,22 +76,15 @@ InitSound()
   return 1;
 }
 
-
 /**
  * Returns the size of the audio buffer.
  */
-  uint32
-GetMaxSound(void)
-{
-  return(s_BufferSize);
-}
+uint32 GetMaxSound(void) { return (s_BufferSize); }
 
 /**
  * Returns the amount of free space in the audio buffer.
  */
-  uint32
-GetWriteSound(void)
-{
+uint32 GetWriteSound(void) {
 #if SOUND_CONFIG != SOUND_NONE
   int count = io_read(AM_AUDIO_STATUS).count / sizeof(int16_t);
   return s_BufferSize - count;
@@ -105,12 +96,9 @@ GetWriteSound(void)
 /**
  * Send a sound clip to the audio subsystem.
  */
-  void
-WriteSound(int32 *buf,
-    int Count)
-{
+void WriteSound(int32* buf, int Count) {
 #if SOUND_CONFIG != SOUND_NONE
-  static int16_t buf16[2048+512] = {};
+  static int16_t buf16[2048 + 512] = {};
   extern int EmulationPaused;
   if (EmulationPaused == 0) {
     // FECUX stores each PCM sample as 32-bit data,
@@ -119,7 +107,7 @@ WriteSound(int32 *buf,
     // buffer before feeding it to the audio device
     assert(Count < (int)LENGTH(buf16));
     int i;
-    for (i = 0; i < Count; i ++) {
+    for (i = 0; i < Count; i++) {
       buf16[i] = buf[i];
     }
 
@@ -129,7 +117,7 @@ WriteSound(int32 *buf,
     while (Count) {
       while ((free = GetWriteSound()) == 0);  // wait until there is free space
       int nrplay = (free > Count ? Count : free);
-      sbuf.end = (uint16_t *)sbuf.start + nrplay;
+      sbuf.end = (uint16_t*)sbuf.start + nrplay;
       io_write(AM_AUDIO_PLAY, sbuf);
       Count -= nrplay;
       sbuf.start = sbuf.end;
@@ -141,36 +129,25 @@ WriteSound(int32 *buf,
 /**
  * Pause (1) or unpause (0) the audio output.
  */
-  void
-SilenceSound(int n)
-{
+void SilenceSound(int n) {
   //SDL_PauseAudio(n);
 }
 
 /**
  * Shut down the audio subsystem.
  */
-  int
-KillSound(void)
-{
+int KillSound(void) {
   FCEUI_Sound(0);
   return 0;
 }
-
 
 /**
  * Adjust the volume either down (-1), up (1), or to the default (0).
  * Unmutes if mute was active before.
  */
-  void
-FCEUD_SoundVolumeAdjust(int n)
-{
-}
+void FCEUD_SoundVolumeAdjust(int n) {}
 
 /**
  * Toggles the sound on or off.
  */
-  void
-FCEUD_SoundToggle(void)
-{
-}
+void FCEUD_SoundToggle(void) {}

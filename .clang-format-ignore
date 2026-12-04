@@ -1,0 +1,11 @@
+# Bundled third-party tools and runtime headers.
+nemu/tools/kconfig/**
+nemu/src/device/mmc.h
+abstract-machine/am/src/riscv/npc/libgcc/**
+
+# Embedded ROM data and generated sources.
+am-kernels/kernels/litenes/src/mario-rom.c
+**/build/**
+fceux-am/nes/gen/**
+nemu/include/config/**
+nemu/include/generated/**

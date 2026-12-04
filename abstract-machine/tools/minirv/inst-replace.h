@@ -23,9 +23,9 @@ Limitation:
   and %lo(symbol), which are symbol[31:12] and symbol[11:0] respectively.
 #endif
 
-#define _concat(x, y) x ## y
+#define _concat(x, y) x##y
 #define concat(x, y) _concat(x, y)
-#define SET_DEBUG_LABEL(name) concat(name, _\@):
+#define SET_DEBUG_LABEL(name) concat(name, _\@) :
 
 #define SP_VAR_BYTE(n, boffset) (-(n) * 4 + (boffset))(sp)
 #define SP_VAR(n) SP_VAR_BYTE(n, 0)
@@ -34,7 +34,7 @@ Limitation:
 #define VAR_C 6
 #define VAR_D 7
 #define PUSH(r, n) sw r, SP_VAR(n)
-#define POP(r, n)  lw r, SP_VAR(n)
+#define POP(r, n) lw r, SP_VAR(n)
 
 .section .rodata
 .align 8
@@ -46,17 +46,17 @@ _check_8bit_0_table:
 .byte 0
 .fill 255, 1, 1
 
-# slt = OF ^ SF = ((sign(A) ^ sign(B)) & (sign(A) ^ sign(R))) ^ sign(R)
-# sltu = slt ^ sign(A) ^ sign(B)
-# A  B  R  OF  slt  sltu (sltu = slt ^ A ^ B)
-# 0  0  0  0    0    0
-# 0  0  1  0    1    1
-# 0  1  0  0    0    1
-# 0  1  1  1    0    1
-# 1  0  0  1    1    0
-# 1  0  1  0    1    0
-# 1  1  0  0    0    0
-# 1  1  1  0    1    1
+#slt = OF ^ SF = ((sign(A) ^ sign(B)) & (sign(A) ^ sign(R))) ^ sign(R)
+#sltu = slt ^ sign(A) ^ sign(B)
+#A B R OF slt sltu(sltu = slt ^ A ^ B)
+# 0 0 0 0 0 0
+# 0 0 1 0 1 1
+# 0 1 0 0 0 1
+# 0 1 1 1 0 1
+# 1 0 0 1 1 0
+# 1 0 1 0 1 0
+# 1 1 0 0 0 0
+# 1 1 1 0 1 1
 .weak _slt1_table
 _slt1_table: .byte 0, 1, 0, 0, 1, 1, 0, 1
 .weak _sltu1_table
@@ -71,17 +71,17 @@ _logic_shift_table:
 .incbin _LUT_BIN_PATH  # defined in command line flags
 
 #define _and8_table _logic_shift_table
-#define _or8_table  (_and8_table + 256 * 256)
-#define _xor8_table (_or8_table  + 256 * 256)
+#define _or8_table (_and8_table + 256 * 256)
+#define _xor8_table (_or8_table + 256 * 256)
 #define _sll8_table (_xor8_table + 256 * 256)
 #define _srl8_table (_sll8_table + 32 * 256 * 4)
 #define _sra8_table (_srl8_table + 32 * 256 * 4)
 
 #define def_itype(name, rtype_name) \
-  .macro name rd, rs1, imm ;\
-    SET_DEBUG_LABEL(name); \
-    li tp, \imm; \
-    rtype_name \rd, \rs1, tp; \
+  .macro name rd, rs1, imm;         \
+  SET_DEBUG_LABEL(name);            \
+  li tp, \imm;                      \
+  rtype_name \rd, \rs1, tp;         \
   .endm
 
 .section .data
@@ -154,12 +154,11 @@ _check_same_array: .fill 256, 1, 0
 
 .macro slt rd, rs1, rs2
   SET_DEBUG_LABEL(slt)
-  slt_template _slt1_table, \rd, \rs1, \rs2
-.endm
+slt_template _slt1_table, \rd, \rs1, \rs2.endm
 
-.macro sltu rd, rs1, rs2
-  SET_DEBUG_LABEL(slt)
-  slt_template _sltu1_table, \rd, \rs1, \rs2
+                                         .macro sltu rd,
+    rs1, rs2 SET_DEBUG_LABEL(slt)
+slt_template _sltu1_table, \rd, \rs1, \rs2
 .endm
 
 .macro logic8_byte_internal lut_reg, boffset
@@ -199,10 +198,10 @@ _check_same_array: .fill 256, 1, 0
   lw \rd, SP_VAR(VAR_C)
 .endm
 
-#define def_logic(name) \
-  .macro name rd, rs1, rs2 ;\
-    SET_DEBUG_LABEL(name); \
-    logic concat(_, concat(name, 8_table)), \rd, \rs1, \rs2; \
+#define def_logic(name)                                    \
+  .macro name rd, rs1, rs2;                                \
+  SET_DEBUG_LABEL(name);                                   \
+  logic concat(_, concat(name, 8_table)), \rd, \rs1, \rs2; \
   .endm
 
 def_logic(and)
@@ -272,7 +271,7 @@ def_logic(xor)
   POP(s0, 1)
 .endm
 
-#define SET_BRANCH_LABEL(name) concat(name, _\@\target):
+#define SET_BRANCH_LABEL(name) concat(name, _\@\target) :
 
 .macro branch_resolve target, is_tp_high_sel_target, label
 #define LABEL_NAME non_taken_\label\target
@@ -333,8 +332,8 @@ LABEL_NAME:
     branch_resolve \target, 1, \@
   .else
     .if \rs1 == zero || \rs1 == x0
-      # check rs2 > 0 ?
-      # msb(rs2) == 0 && msb(rs2 - 1) == 0
+#check rs2> 0 ?
+#msb(rs2) == 0 && msb(rs2 - 1) == 0
       msb gp, \rs2
       addi tp, \rs2, -1
       msb tp, tp
@@ -352,15 +351,15 @@ LABEL_NAME:
 
 .macro bltu rs1, rs2, target
   SET_BRANCH_LABEL(bltu)
-  sltu tp, \rs1, \rs2
+sltu tp, \rs1, \rs2
   branch_resolve \target, 1, \@
 .endm
 
 .macro bge rs1, rs2, target
   SET_BRANCH_LABEL(bge)
   .if \rs1 == zero || \rs1 == x0
-    # check rs2 <= 0 ?
-    # msb(rs2) == 1 || msb(rs2 - 1) == 1
+#check rs2 <= 0 ?
+#msb(rs2) == 1 || msb(rs2 - 1) == 1
     msb gp, \rs2
     addi tp, \rs2, -1
     msb tp, tp
@@ -377,7 +376,7 @@ LABEL_NAME:
 
 .macro bgeu rs1, rs2, target
   SET_BRANCH_LABEL(bgeu)
-  sltu tp, \rs1, \rs2
+sltu tp, \rs1, \rs2
   branch_resolve \target, 0, \@
 .endm
 
@@ -460,17 +459,17 @@ LABEL_NAME:
     la s0, (_srl8_table + (\rs2 << 10))
   .endif
 
-  # result = ((x3 << 24) | (x2 << 16) | (x1 << 8) | x0) >> a
-  # let y be the values fetched from the table, then
-  #   y3 = (x3 << 24 >> a)
-  #   y2 = (x2 << 24 >> a)
-  #   y1 = (x1 << 24 >> a)
-  #   y0 = (x0 << 24 >> a)
-  # result = y3 | (y2 >> 8) | (y1 >> 16) | (y0 >> 24)
-  #        = { y33, y32, y31, y30 } |
-  #               { y23, y22, y21 } |
-  #                    { y13, y12 } |
-  #                         { y03 }
+#result = ((x3 << 24) | (x2 << 16) | (x1 << 8) | x0)>> a
+#let y be the values fetched from the table, then
+#y3 = (x3 << 24 >> a)
+#y2 = (x2 << 24 >> a)
+#y1 = (x1 << 24 >> a)
+#y0 = (x0 << 24 >> a)
+#result = y3 | (y2 >> 8) | (y1 >> 16) | (y0 >> 24)
+#= {y33, y32, y31, y30 } |
+#{y23, y22, y21 } |
+#{y13, y12 } |
+#{y03 }
 
   get_shift_byte_in_tp s0, 2
   sw tp, SP_VAR(VAR_B)
@@ -479,8 +478,8 @@ LABEL_NAME:
   get_shift_byte_in_tp s0, 0
   sw tp, SP_VAR(VAR_D)
 
-  # y3 is added in the end
-  # compute byte 0
+#y3 is added in the end
+#compute byte 0
   lbu gp, SP_VAR_BYTE(VAR_B, 1)
   lbu tp, SP_VAR_BYTE(VAR_C, 2)
   add gp, gp, tp
@@ -488,17 +487,17 @@ LABEL_NAME:
   add gp, gp, tp
   sw gp, SP_VAR(VAR_D)  # no carry during addition
 
-  # compute byte 1
+#compute byte 1
   lbu gp, SP_VAR_BYTE(VAR_B, 2)
   lbu tp, SP_VAR_BYTE(VAR_C, 3)
   add gp, gp, tp
   sb gp, SP_VAR_BYTE(VAR_D, 1)  # no carry during addition
 
-  # compute byte 2
+#compute byte 2
   lbu gp, SP_VAR_BYTE(VAR_B, 3)
   sb gp, SP_VAR_BYTE(VAR_D, 2)
 
-  # combine byte 2~0
+#combine byte 2 ~0
   lw gp, SP_VAR(VAR_D)
 
   .if \is_arith == 1
@@ -600,7 +599,7 @@ def_itype(xori, xor)
   sb tp, 1 + \addr
 .endm
 
-# RISC-V pseudo-instruction
+#RISC - V pseudo - instruction
 
 .macro la r, addr
   lui \r, %hi(\addr)
@@ -681,7 +680,7 @@ def_itype(xori, xor)
 .endm
 
 #if 0
-# already defined above
+#already defined above
 .macro seqz rd, rs
   sltiu \rd, \rs, 1
 .endm

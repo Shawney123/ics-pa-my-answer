@@ -22,15 +22,21 @@
 		(at least that's the idea)
 */
 
-#define FCEU_dwmemset(d,c,n) {int _x; for(_x=n-4;_x>=0;_x-=4) *(uint32 *)&(d)[_x]=c;}
+#define FCEU_dwmemset(d, c, n)                                 \
+  {                                                            \
+    int _x;                                                    \
+    for (_x = n - 4; _x >= 0; _x -= 4) *(uint32*)&(d)[_x] = c; \
+  }
 
-void *FCEU_malloc(uint32 size); // initialized to 0
-void *FCEU_gmalloc(uint32 size); // used by boards for WRAM etc, initialized to 0 (default) or other via RAMInitOption
-void FCEU_gfree(void *ptr);
-void FCEU_free(void *ptr);
-void FCEU_memmove(void *d, void *s, uint32 l);
+void* FCEU_malloc(uint32 size);  // initialized to 0
+void* FCEU_gmalloc(
+    uint32
+        size);  // used by boards for WRAM etc, initialized to 0 (default) or other via RAMInitOption
+void FCEU_gfree(void* ptr);
+void FCEU_free(void* ptr);
+void FCEU_memmove(void* d, void* s, uint32 l);
 
 // wrapper for debugging when its needed, otherwise act like
 // normal malloc/free
-void *FCEU_dmalloc(uint32 size);
-void FCEU_dfree(void *ptr);
+void* FCEU_dmalloc(uint32 size);
+void FCEU_dfree(void* ptr);

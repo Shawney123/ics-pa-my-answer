@@ -4,7 +4,7 @@
 #include "htif.h"
 
 extern char _heap_start;
-int main(const char *args);
+int main(const char* args);
 
 extern char _pmem_start;
 #define PMEM_SIZE (128 * 1024 * 1024)
@@ -16,9 +16,7 @@ Area heap = RANGE(&_heap_start, PMEM_END);
 #endif
 static const char mainargs[] = MAINARGS;
 
-void putch(char ch) {
-  htif_console_putchar(ch);
-}
+void putch(char ch) { htif_console_putchar(ch); }
 
 void halt(int code) {
   printf("Exit with code = %d\n", code);

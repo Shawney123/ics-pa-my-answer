@@ -21,13 +21,13 @@
 /* Stable facade used by monitor and CPU. */
 void init_regex(void);
 void init_wp_pool(void);
-int sdb_dispatch(char *line);
-int cmd_si(char *args);
-int cmd_info(char *args);
-int cmd_x(char *args);
-int cmd_p(char *args);
-int cmd_w(char *args);
-int cmd_d(char *args);
-word_t expr(char *e, bool *success);
+int sdb_dispatch(char* line);
+int cmd_si(char* args);
+int cmd_info(char* args);
+int cmd_x(char* args);
+int cmd_p(char* args);
+int cmd_w(char* args);
+int cmd_d(char* args);
+word_t expr(char* e, bool* success);
 
 #endif

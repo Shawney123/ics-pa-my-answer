@@ -22,14 +22,15 @@
  */
 #include "sdb.h"
 
-static int pending(const char *stage, const char *command) {
-  printf("LAB_TODO[%s]: implement '%s' in src/monitor/sdb/commands.c\n", stage, command);
+static int pending(const char* stage, const char* command) {
+  printf("LAB_TODO[%s]: implement '%s' in src/monitor/sdb/commands.c\n", stage,
+         command);
   return 0;
 }
 
-int cmd_si(char *args)   { return pending("pa1.debugger", "si"); }
-int cmd_info(char *args) { return pending("pa1.debugger", "info"); }
-int cmd_x(char *args)    { return pending("pa1.debugger", "x"); }
-int cmd_p(char *args)    { return pending("pa1.expr", "p"); }
-int cmd_w(char *args)    { return pending("pa1.watchpoints", "w"); }
-int cmd_d(char *args)    { return pending("pa1.watchpoints", "d"); }
+int cmd_si(char* args) { return pending("pa1.debugger", "si"); }
+int cmd_info(char* args) { return pending("pa1.debugger", "info"); }
+int cmd_x(char* args) { return pending("pa1.debugger", "x"); }
+int cmd_p(char* args) { return pending("pa1.expr", "p"); }
+int cmd_w(char* args) { return pending("pa1.watchpoints", "w"); }
+int cmd_d(char* args) { return pending("pa1.watchpoints", "d"); }

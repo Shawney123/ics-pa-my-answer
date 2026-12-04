@@ -15,19 +15,20 @@
 
 #include "common.h"
 #include <difftest-def.h>
-#include <sys/prctl.h>
 #include <signal.h>
+#include <sys/prctl.h>
 
 bool gdb_connect_qemu(int);
-bool gdb_memcpy_to_qemu(uint32_t, void *, int);
-bool gdb_getregs(union isa_gdb_regs *);
-bool gdb_setregs(union isa_gdb_regs *);
+bool gdb_memcpy_to_qemu(uint32_t, void*, int);
+bool gdb_getregs(union isa_gdb_regs*);
+bool gdb_setregs(union isa_gdb_regs*);
 bool gdb_si();
 void gdb_exit();
 
 void init_isa();
 
-__EXPORT void difftest_memcpy(paddr_t addr, void *buf, size_t n, bool direction) {
+__EXPORT void difftest_memcpy(paddr_t addr, void* buf, size_t n,
+                              bool direction) {
   assert(direction == DIFFTEST_TO_REF);
   if (direction == DIFFTEST_TO_REF) {
     bool ok = gdb_memcpy_to_qemu(addr, buf, n);
@@ -35,7 +36,7 @@ __EXPORT void difftest_memcpy(paddr_t addr, void *buf, size_t n, bool direction)
   }
 }
 
-__EXPORT void difftest_regcpy(void *dut, bool direction) {
+__EXPORT void difftest_regcpy(void* dut, bool direction) {
   union isa_gdb_regs qemu_r;
   gdb_getregs(&qemu_r);
   if (direction == DIFFTEST_TO_REF) {
@@ -47,7 +48,7 @@ __EXPORT void difftest_regcpy(void *dut, bool direction) {
 }
 
 __EXPORT void difftest_exec(uint64_t n) {
-  while (n --) gdb_si();
+  while (n--) gdb_si();
 }
 
 __EXPORT void difftest_init(int port) {
@@ -59,8 +60,7 @@ __EXPORT void difftest_init(int port) {
   if (pid == -1) {
     perror("fork");
     assert(0);
-  }
-  else if (pid == 0) {
+  } else if (pid == 0) {
     // child
 
     // install a parent death signal in the chlid
@@ -76,12 +76,11 @@ __EXPORT void difftest_init(int port) {
     }
 
     close(STDIN_FILENO);
-    execlp(ISA_QEMU_BIN, ISA_QEMU_BIN, ISA_QEMU_ARGS "-S", "-gdb", buf, "-nographic",
-        "-serial", "none", "-monitor", "none", NULL);
+    execlp(ISA_QEMU_BIN, ISA_QEMU_BIN, ISA_QEMU_ARGS "-S", "-gdb", buf,
+           "-nographic", "-serial", "none", "-monitor", "none", NULL);
     perror("exec");
     assert(0);
-  }
-  else {
+  } else {
     // father
 
     gdb_connect_qemu(port);

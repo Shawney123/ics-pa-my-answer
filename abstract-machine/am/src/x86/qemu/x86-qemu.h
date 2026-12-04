@@ -1,16 +1,16 @@
 #include <x86/x86.h>
 
-#define PML4_ADDR  0x1000
-#define PDPT_ADDR  0x2000
+#define PML4_ADDR 0x1000
+#define PDPT_ADDR 0x2000
 
-#define NR_SEG         6       // GDT size
-#define SEG_KCODE      1       // Kernel code
-#define SEG_KDATA      2       // Kernel data/stack
-#define SEG_UCODE      3       // User code
-#define SEG_UDATA      4       // User data/stack
-#define SEG_TSS        5       // Global unique task state segement
+#define NR_SEG 6     // GDT size
+#define SEG_KCODE 1  // Kernel code
+#define SEG_KDATA 2  // Kernel data/stack
+#define SEG_UCODE 3  // User code
+#define SEG_UDATA 4  // User data/stack
+#define SEG_TSS 5    // Global unique task state segement
 
-#define NR_IRQ         256     // IDT size
+#define NR_IRQ 256  // IDT size
 
 #ifndef __ASSEMBLER__
 
@@ -21,14 +21,14 @@ struct kernel_stack {
   uint8_t stack[8192];
 };
 
-static inline void *stack_top(struct kernel_stack *stk) {
+static inline void* stack_top(struct kernel_stack* stk) {
   return stk->stack + sizeof(stk->stack);
 }
 
 struct mmu_config {
   int ptlevels, pgsize;
   struct ptinfo {
-    const char *name;
+    const char* name;
     uintptr_t mask;
     int shift, bits;
   } pgtables[];
@@ -39,10 +39,10 @@ struct vm_area {
   int kernel;
 };
 
-void __am_iret(Context *ctx);
+void __am_iret(Context* ctx);
 
 struct cpu_local {
-  AddrSpace *uvm;
+  AddrSpace* uvm;
 #if __x86_64__
   SegDesc gdt[NR_SEG + 1];
   TSS64 tss;
@@ -67,14 +67,14 @@ struct trap_frame {
 };
 #endif
 
-extern volatile uint32_t *__am_lapic;
+extern volatile uint32_t* __am_lapic;
 extern int __am_ncpu;
 extern struct cpu_local __am_cpuinfo[MAX_CPU];
 
 #define CPU (&__am_cpuinfo[cpu_current()])
 
-#define bug_on(cond) \
-  do { \
+#define bug_on(cond)                                        \
+  do {                                                      \
     if (cond) panic("internal error (likely a bug in AM)"); \
   } while (0)
 
@@ -83,7 +83,7 @@ extern struct cpu_local __am_cpuinfo[MAX_CPU];
 // apic utils
 void __am_lapic_eoi();
 void __am_ioapic_init();
-void __am_lapic_bootap(uint32_t cpu, void *address);
+void __am_lapic_bootap(uint32_t cpu, void* address);
 void __am_ioapic_enable(int irq, int cpu);
 
 // x86-specific operations

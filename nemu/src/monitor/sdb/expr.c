@@ -20,7 +20,7 @@
 #include "sdb.h"
 #include "token.h"
 
-word_t expr(char *e, bool *success) {
+word_t expr(char* e, bool* success) {
   /* Never report success until the entire expression has been validated. */
   *success = false;
   if (e == NULL || !make_token(e)) return 0;

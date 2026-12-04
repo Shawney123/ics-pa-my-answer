@@ -13,9 +13,9 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-#include <dlfcn.h>
 #include <capstone/capstone.h>
 #include <common.h>
+#include <dlfcn.h>
 
 #if defined(__APPLE__)
 #define CS_LIB_SUFFIX "5.dylib"
@@ -26,37 +26,41 @@
 #endif
 
 /* Arch currently ships Capstone 5 without LoongArch. Keep instruction traces
- * usable as explicitly labelled raw words instead of making this ISA unbuildable.
- * A course Capstone build with LoongArch support still uses its real decoder. */
-#if defined(CONFIG_ISA_loongarch32r) && defined(NEMU_SYSTEM_CAPSTONE) && CS_API_MAJOR < 6
+ * usable as explicitly labelled raw words instead of making this ISA
+ * unbuildable. A course Capstone build with LoongArch support still uses its
+ * real decoder. */
+#if defined(CONFIG_ISA_loongarch32r) && defined(NEMU_SYSTEM_CAPSTONE) && \
+    CS_API_MAJOR < 6
 void init_disasm() {
-  Log("System Capstone has no LoongArch32r decoder; itrace prints raw .word values.");
+  Log("System Capstone has no LoongArch32r decoder; itrace prints raw .word "
+      "values.");
 }
 
-void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte) {
+void disassemble(char* str, int size, uint64_t pc, uint8_t* code, int nbyte) {
   uint32_t inst = 0;
   assert(nbyte == 4);
   for (int i = 0; i < nbyte; i++) inst |= (uint32_t)code[i] << (8 * i);
   snprintf(str, size, ".word 0x%08x", inst);
 }
 #else
-static size_t (*cs_disasm_dl)(csh handle, const uint8_t *code,
-    size_t code_size, uint64_t address, size_t count, cs_insn **insn);
-static void (*cs_free_dl)(cs_insn *insn, size_t count);
+static size_t (*cs_disasm_dl)(csh handle, const uint8_t* code, size_t code_size,
+                              uint64_t address, size_t count, cs_insn** insn);
+static void (*cs_free_dl)(cs_insn* insn, size_t count);
 
 static csh handle;
 
 void init_disasm() {
-  void *dl_handle;
+  void* dl_handle;
 #ifdef NEMU_SYSTEM_CAPSTONE
   dl_handle = dlopen("libcapstone.so", RTLD_NOW | RTLD_LOCAL);
 #else
-  dl_handle = dlopen("tools/capstone/repo/libcapstone." CS_LIB_SUFFIX, RTLD_NOW | RTLD_LOCAL);
+  dl_handle = dlopen("tools/capstone/repo/libcapstone." CS_LIB_SUFFIX,
+                     RTLD_NOW | RTLD_LOCAL);
 #endif
   if (dl_handle == NULL) fprintf(stderr, "Capstone: %s\n", dlerror());
   assert(dl_handle);
 
-  cs_err (*cs_open_dl)(cs_arch arch, cs_mode mode, csh *handle) = NULL;
+  cs_err (*cs_open_dl)(cs_arch arch, cs_mode mode, csh* handle) = NULL;
   cs_open_dl = dlsym(dl_handle, "cs_open");
   assert(cs_open_dl);
 
@@ -66,15 +70,19 @@ void init_disasm() {
   cs_free_dl = dlsym(dl_handle, "cs_free");
   assert(cs_free_dl);
 
-  cs_arch arch = MUXDEF(CONFIG_ISA_x86,      CS_ARCH_X86,
-                   MUXDEF(CONFIG_ISA_mips32, CS_ARCH_MIPS,
-                   MUXDEF(CONFIG_ISA_riscv,  CS_ARCH_RISCV,
-                   MUXDEF(CONFIG_ISA_loongarch32r,  CS_ARCH_LOONGARCH, -1))));
-  cs_mode mode = MUXDEF(CONFIG_ISA_x86,      CS_MODE_32,
-                   MUXDEF(CONFIG_ISA_mips32, CS_MODE_MIPS32,
-                   MUXDEF(CONFIG_ISA_riscv,  MUXDEF(CONFIG_ISA64, CS_MODE_RISCV64, CS_MODE_RISCV32) | CS_MODE_RISCVC,
-                   MUXDEF(CONFIG_ISA_loongarch32r,  CS_MODE_LOONGARCH32, -1))));
-	int ret = cs_open_dl(arch, mode, &handle);
+  cs_arch arch = MUXDEF(
+      CONFIG_ISA_x86, CS_ARCH_X86,
+      MUXDEF(CONFIG_ISA_mips32, CS_ARCH_MIPS,
+             MUXDEF(CONFIG_ISA_riscv, CS_ARCH_RISCV,
+                    MUXDEF(CONFIG_ISA_loongarch32r, CS_ARCH_LOONGARCH, -1))));
+  cs_mode mode = MUXDEF(
+      CONFIG_ISA_x86, CS_MODE_32,
+      MUXDEF(CONFIG_ISA_mips32, CS_MODE_MIPS32,
+             MUXDEF(CONFIG_ISA_riscv,
+                    MUXDEF(CONFIG_ISA64, CS_MODE_RISCV64, CS_MODE_RISCV32) |
+                        CS_MODE_RISCVC,
+                    MUXDEF(CONFIG_ISA_loongarch32r, CS_MODE_LOONGARCH32, -1))));
+  int ret = cs_open_dl(arch, mode, &handle);
   assert(ret == CS_ERR_OK);
 
 #ifdef CONFIG_ISA_x86
@@ -87,9 +95,9 @@ void init_disasm() {
 #endif
 }
 
-void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte) {
-	cs_insn *insn;
-	size_t count = cs_disasm_dl(handle, code, nbyte, pc, 0, &insn);
+void disassemble(char* str, int size, uint64_t pc, uint8_t* code, int nbyte) {
+  cs_insn* insn;
+  size_t count = cs_disasm_dl(handle, code, nbyte, pc, 0, &insn);
   assert(count == 1);
   int ret = snprintf(str, size, "%s", insn->mnemonic);
   if (insn->op_str[0] != '\0') {

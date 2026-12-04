@@ -14,8 +14,8 @@
 ***************************************************************************************/
 
 #include <common.h>
-#include <utils.h>
 #include <device/alarm.h>
+#include <utils.h>
 #ifndef CONFIG_TARGET_AM
 #include <SDL2/SDL.h>
 #endif
@@ -60,7 +60,8 @@ void device_update() {
         break;
       }
 #endif
-      default: break;
+      default:
+        break;
     }
   }
 #endif

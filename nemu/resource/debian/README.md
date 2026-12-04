@@ -1,4 +1,3 @@
-
 # riscv64 debian镜像制作
 
 制作需要`qemu-riscv64-static`, 建议在debian 10或ubuntu 19.04的系统(可尝试使用docker)中进行操作.

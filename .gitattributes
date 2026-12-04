@@ -1,0 +1,4 @@
+# Binary assets imported with the AM kernels.
+*.bin binary
+*.pcm binary
+*.mp4 binary
