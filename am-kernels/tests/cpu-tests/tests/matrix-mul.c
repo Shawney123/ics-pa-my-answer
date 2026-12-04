@@ -39,20 +39,20 @@ int ans[N][N] = {
 int c[N][N];
 
 int main() {
-  int i, j, k;
-  for (i = 0; i < N; i++) {
-    for (j = 0; j < N; j++) {
-      c[i][j] = 0;
-      for (k = 0; k < N; k++) {
-        c[i][j] += a[i][k] * b[k][j];
-      }
-      check(c[i][j] == ans[i][j]);
-      check(k == N);
+    int i, j, k;
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
+            c[i][j] = 0;
+            for (k = 0; k < N; k++) {
+                c[i][j] += a[i][k] * b[k][j];
+            }
+            check(c[i][j] == ans[i][j]);
+            check(k == N);
+        }
+        check(j == N);
     }
-    check(j == N);
-  }
 
-  check(i == N);
+    check(i == N);
 
-  return 0;
+    return 0;
 }

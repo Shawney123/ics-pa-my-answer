@@ -33,47 +33,47 @@ static int s_BufferSize;
  */
 int InitSound() {
 #if SOUND_CONFIG == SOUND_NONE
-  return 1;
+    return 1;
 #endif
 
 #if SOUND_CONFIG == SOUND_HQ
-  const int soundrate = 44100;
-  const int soundq = 1;
+    const int soundrate = 44100;
+    const int soundq = 1;
 #else
-  const int soundrate = 11025;
-  const int soundq = 0;
+    const int soundrate = 11025;
+    const int soundq = 0;
 #endif
-  const int soundvolume = 150;
-  const int soundtrianglevolume = 256;
-  const int soundsquare1volume = 256;
-  const int soundsquare2volume = 256;
-  const int soundnoisevolume = 256;
-  const int soundpcmvolume = 256;
+    const int soundvolume = 150;
+    const int soundtrianglevolume = 256;
+    const int soundsquare1volume = 256;
+    const int soundsquare2volume = 256;
+    const int soundnoisevolume = 256;
+    const int soundpcmvolume = 256;
 
 #if SOUND_CONFIG != SOUND_NONE
-  if (!io_read(AM_AUDIO_CONFIG).present) {
-    printf("WARNING: %s does not support audio\n", TOSTRING(__ARCH__));
-    return 1;
-  }
+    if (!io_read(AM_AUDIO_CONFIG).present) {
+        printf("WARNING: %s does not support audio\n", TOSTRING(__ARCH__));
+        return 1;
+    }
 
-  const int soundbufsize = 128;
-  int samples = 512;
-  s_BufferSize = soundbufsize * soundrate / 1000;
-  if (s_BufferSize < samples * 2) {
-    s_BufferSize = samples * 2;
-  }
-  io_write(AM_AUDIO_CTRL, soundrate, 1, samples);
+    const int soundbufsize = 128;
+    int samples = 512;
+    s_BufferSize = soundbufsize * soundrate / 1000;
+    if (s_BufferSize < samples * 2) {
+        s_BufferSize = samples * 2;
+    }
+    io_write(AM_AUDIO_CTRL, soundrate, 1, samples);
 #endif
 
-  FCEUI_SetSoundVolume(soundvolume);
-  FCEUI_SetSoundQuality(soundq);
-  FCEUI_Sound(soundrate);
-  FCEUI_SetTriangleVolume(soundtrianglevolume);
-  FCEUI_SetSquare1Volume(soundsquare1volume);
-  FCEUI_SetSquare2Volume(soundsquare2volume);
-  FCEUI_SetNoiseVolume(soundnoisevolume);
-  FCEUI_SetPCMVolume(soundpcmvolume);
-  return 1;
+    FCEUI_SetSoundVolume(soundvolume);
+    FCEUI_SetSoundQuality(soundq);
+    FCEUI_Sound(soundrate);
+    FCEUI_SetTriangleVolume(soundtrianglevolume);
+    FCEUI_SetSquare1Volume(soundsquare1volume);
+    FCEUI_SetSquare2Volume(soundsquare2volume);
+    FCEUI_SetNoiseVolume(soundnoisevolume);
+    FCEUI_SetPCMVolume(soundpcmvolume);
+    return 1;
 }
 
 /**
@@ -86,10 +86,10 @@ uint32 GetMaxSound(void) { return (s_BufferSize); }
  */
 uint32 GetWriteSound(void) {
 #if SOUND_CONFIG != SOUND_NONE
-  int count = io_read(AM_AUDIO_STATUS).count / sizeof(int16_t);
-  return s_BufferSize - count;
+    int count = io_read(AM_AUDIO_STATUS).count / sizeof(int16_t);
+    return s_BufferSize - count;
 #else
-  return 0;
+    return 0;
 #endif
 }
 
@@ -98,31 +98,32 @@ uint32 GetWriteSound(void) {
  */
 void WriteSound(int32* buf, int Count) {
 #if SOUND_CONFIG != SOUND_NONE
-  static int16_t buf16[2048 + 512] = {};
-  extern int EmulationPaused;
-  if (EmulationPaused == 0) {
-    // FECUX stores each PCM sample as 32-bit data,
-    // but it sets the audio type with AUDIO_S16SYS,
-    // so we should transform the `buf` into a 16-bit
-    // buffer before feeding it to the audio device
-    assert(Count < (int)LENGTH(buf16));
-    int i;
-    for (i = 0; i < Count; i++) {
-      buf16[i] = buf[i];
-    }
+    static int16_t buf16[2048 + 512] = {};
+    extern int EmulationPaused;
+    if (EmulationPaused == 0) {
+        // FECUX stores each PCM sample as 32-bit data,
+        // but it sets the audio type with AUDIO_S16SYS,
+        // so we should transform the `buf` into a 16-bit
+        // buffer before feeding it to the audio device
+        assert(Count < (int)LENGTH(buf16));
+        int i;
+        for (i = 0; i < Count; i++) {
+            buf16[i] = buf[i];
+        }
 
-    Area sbuf;
-    sbuf.start = buf16;
-    int free;
-    while (Count) {
-      while ((free = GetWriteSound()) == 0);  // wait until there is free space
-      int nrplay = (free > Count ? Count : free);
-      sbuf.end = (uint16_t*)sbuf.start + nrplay;
-      io_write(AM_AUDIO_PLAY, sbuf);
-      Count -= nrplay;
-      sbuf.start = sbuf.end;
+        Area sbuf;
+        sbuf.start = buf16;
+        int free;
+        while (Count) {
+            while ((free = GetWriteSound()) ==
+                   0);  // wait until there is free space
+            int nrplay = (free > Count ? Count : free);
+            sbuf.end = (uint16_t*)sbuf.start + nrplay;
+            io_write(AM_AUDIO_PLAY, sbuf);
+            Count -= nrplay;
+            sbuf.start = sbuf.end;
+        }
     }
-  }
 #endif
 }
 
@@ -130,15 +131,15 @@ void WriteSound(int32* buf, int Count) {
  * Pause (1) or unpause (0) the audio output.
  */
 void SilenceSound(int n) {
-  //SDL_PauseAudio(n);
+    //SDL_PauseAudio(n);
 }
 
 /**
  * Shut down the audio subsystem.
  */
 int KillSound(void) {
-  FCEUI_Sound(0);
-  return 0;
+    FCEUI_Sound(0);
+    return 0;
 }
 
 /**

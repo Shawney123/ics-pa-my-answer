@@ -19,8 +19,8 @@ void __am_disk_status(AM_DISK_STATUS_T* stat);
 void __am_disk_blkio(AM_DISK_BLKIO_T* io);
 
 static void __am_timer_config(AM_TIMER_CONFIG_T* cfg) {
-  cfg->present = true;
-  cfg->has_rtc = true;
+    cfg->present = true;
+    cfg->has_rtc = true;
 }
 static void __am_input_config(AM_INPUT_CONFIG_T* cfg) { cfg->present = true; }
 static void __am_uart_config(AM_UART_CONFIG_T* cfg) { cfg->present = false; }
@@ -50,12 +50,12 @@ static void* lut[128] = {
 static void fail(void* buf) { panic("access nonexist register"); }
 
 bool ioe_init() {
-  for (int i = 0; i < LENGTH(lut); i++)
-    if (!lut[i]) lut[i] = fail;
-  __am_gpu_init();
-  __am_timer_init();
-  __am_audio_init();
-  return true;
+    for (int i = 0; i < LENGTH(lut); i++)
+        if (!lut[i]) lut[i] = fail;
+    __am_gpu_init();
+    __am_timer_init();
+    __am_audio_init();
+    return true;
 }
 
 void ioe_read(int reg, void* buf) { ((handler_t)lut[reg])(buf); }

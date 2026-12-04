@@ -134,29 +134,29 @@ static uint8 chr_perm[8][8] = {
 };
 
 static void Sync(void) {
-  setprg32(0x8000, preg);
-  setchr8(creg);
+    setprg32(0x8000, preg);
+    setchr8(creg);
 }
 
 static DECLFW(M244Write) {
-  if (V & 8)
-    creg = chr_perm[(V >> 4) & 7][V & 7];
-  else
-    preg = prg_perm[(V >> 4) & 3][V & 3];
-  Sync();
+    if (V & 8)
+        creg = chr_perm[(V >> 4) & 7][V & 7];
+    else
+        preg = prg_perm[(V >> 4) & 3][V & 3];
+    Sync();
 }
 
 static void M244Power(void) {
-  preg = creg = 0;
-  Sync();
-  SetWriteHandler(0x8000, 0xFFFF, M244Write);
-  SetReadHandler(0x8000, 0xFFFF, CartBR);
+    preg = creg = 0;
+    Sync();
+    SetWriteHandler(0x8000, 0xFFFF, M244Write);
+    SetReadHandler(0x8000, 0xFFFF, CartBR);
 }
 
 static void StateRestore(int version) { Sync(); }
 
 void Mapper244_Init(CartInfo* info) {
-  info->Power = M244Power;
-  AddExState(&StateRegs, ~0, 0, 0);
-  GameStateRestore = StateRestore;
+    info->Power = M244Power;
+    AddExState(&StateRegs, ~0, 0, 0);
+    GameStateRestore = StateRestore;
 }

@@ -61,22 +61,22 @@ static const uint8_t img[] = {
 };
 
 static void restart() {
-  /* Set the initial instruction pointer. */
-  cpu.pc = RESET_VECTOR;
+    /* Set the initial instruction pointer. */
+    cpu.pc = RESET_VECTOR;
 }
 
 void init_isa() {
-  /* Test the implementation of the `CPU_state' structure. */
-  void reg_test();
+    /* Test the implementation of the `CPU_state' structure. */
+    void reg_test();
 #ifndef CONFIG_DETERMINISTIC
-  reg_test();
+    reg_test();
 #endif
 
-  /* Load built-in image. */
-  memcpy(guest_to_host(RESET_VECTOR), img, sizeof(img));
+    /* Load built-in image. */
+    memcpy(guest_to_host(RESET_VECTOR), img, sizeof(img));
 
-  /* Initialize this virtual computer system. */
-  restart();
+    /* Initialize this virtual computer system. */
+    restart();
 
 #if 0
   void init_i8259a();

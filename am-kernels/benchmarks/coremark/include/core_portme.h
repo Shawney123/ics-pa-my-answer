@@ -166,7 +166,7 @@ typedef size_t ee_size_t;
 extern ee_u32 default_num_contexts;
 
 typedef struct CORE_PORTABLE_S {
-  ee_u8 portable_id;
+    ee_u8 portable_id;
 } core_portable;
 
 /* target specific init/fini */

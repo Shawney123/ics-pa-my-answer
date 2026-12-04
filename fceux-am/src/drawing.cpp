@@ -65,111 +65,113 @@ static uint8 Font6x7[792] = {
     6,   0,   104, 176, 0,   0,   0,   0};
 
 static int FixJoedChar(uint8 ch) {
-  int c = ch - 32;
-  return (c < 0 || c > 98) ? 0 : c;
+    int c = ch - 32;
+    return (c < 0 || c > 98) ? 0 : c;
 }
 
 char target[64][256];
 
 void DrawTextTransWH(uint8* dest, int width, uint8* textmsg, uint8 fgcolor,
                      int max_w, int max_h, int border) {
-  int beginx = 2, x = beginx;
-  int y = 2;
+    int beginx = 2, x = beginx;
+    int y = 2;
 
-  memset(target, 0, 64 * 256);
+    memset(target, 0, 64 * 256);
 
-  assert(width == 256);
-  if (max_w > 256) max_w = 256;
-  if (max_h > 64) max_h = 64;
+    assert(width == 256);
+    if (max_w > 256) max_w = 256;
+    if (max_h > 64) max_h = 64;
 
-  int ch = 0, wid = 0, nx = 0, ny = 0, max_x = x, offs = 0;
-  int pixel_color;
-  for (; *textmsg; ++textmsg) {
-    if (*textmsg == '\n') {
-      // new line
-      x = beginx;
-      y += 8;
-      continue;
-    }
-    ch = FixJoedChar(*textmsg);
-    wid = Font6x7[ch * 8];
-
-    if ((x + wid) >= (int)width) {
-      // wrap to new line
-      x = beginx;
-      y += 8;
-    }
-
-    for (ny = 0; ny < 7; ++ny) {
-      uint8 d = Font6x7[ch * 8 + 1 + ny];
-      for (nx = 0; nx < wid; ++nx) {
-        pixel_color = (d >> (7 - nx)) & 1;
-        if (pixel_color) {
-          if (y + ny >= 62) {
-            // Max border is 2, so the max safe y is 62 (since 64 is the max for the target array
-            goto textoverflow;
-          }
-          target[y + ny][x + nx] = 2;
-        } else {
-          target[y + ny][x + nx] = 1;
+    int ch = 0, wid = 0, nx = 0, ny = 0, max_x = x, offs = 0;
+    int pixel_color;
+    for (; *textmsg; ++textmsg) {
+        if (*textmsg == '\n') {
+            // new line
+            x = beginx;
+            y += 8;
+            continue;
         }
-      }
+        ch = FixJoedChar(*textmsg);
+        wid = Font6x7[ch * 8];
+
+        if ((x + wid) >= (int)width) {
+            // wrap to new line
+            x = beginx;
+            y += 8;
+        }
+
+        for (ny = 0; ny < 7; ++ny) {
+            uint8 d = Font6x7[ch * 8 + 1 + ny];
+            for (nx = 0; nx < wid; ++nx) {
+                pixel_color = (d >> (7 - nx)) & 1;
+                if (pixel_color) {
+                    if (y + ny >= 62) {
+                        // Max border is 2, so the max safe y is 62 (since 64 is the max for the target array
+                        goto textoverflow;
+                    }
+                    target[y + ny][x + nx] = 2;
+                } else {
+                    target[y + ny][x + nx] = 1;
+                }
+            }
+        }
+        // proceed to next char
+        x += wid;
+        if (max_x < x) max_x = x;
     }
-    // proceed to next char
-    x += wid;
-    if (max_x < x) max_x = x;
-  }
 textoverflow:
 
-  max_x += 2;
-  if (max_x > width) max_x = width;
-  int max_y = y + ny + 2;
-  if (max_y > 62) max_y = 62;
+    max_x += 2;
+    if (max_x > width) max_x = width;
+    int max_y = y + ny + 2;
+    if (max_y > 62) max_y = 62;
 
-  // draw target buffer to screen buffer
-  for (y = 0; y < max_y; ++y) {
-    for (x = 0; x < max_x; ++x) {
-      offs = y * width + x;
-      pixel_color = target[y][x] * 100;
+    // draw target buffer to screen buffer
+    for (y = 0; y < max_y; ++y) {
+        for (x = 0; x < max_x; ++x) {
+            offs = y * width + x;
+            pixel_color = target[y][x] * 100;
 
-      if (border >= 1) {
-        x >= (1) && (pixel_color += target[y][x - 1]);
-        x < (width - 1) && (pixel_color += target[y][x + 1]);
-        y >= (1) && (pixel_color += target[y - 1][x]);
-        y < (16 - 1) && (pixel_color += target[y + 1][x]);
-      }
-      if (border >= 2) {
-        x >= (1) && (pixel_color += target[y][x - 1] * 10);
-        x < (width - 1) && (pixel_color += target[y][x + 1] * 10);
-        y >= (1) && (pixel_color += target[y - 1][x] * 10);
-        y < (16 - 1) && (pixel_color += target[y + 1][x] * 10);
+            if (border >= 1) {
+                x >= (1) && (pixel_color += target[y][x - 1]);
+                x < (width - 1) && (pixel_color += target[y][x + 1]);
+                y >= (1) && (pixel_color += target[y - 1][x]);
+                y < (16 - 1) && (pixel_color += target[y + 1][x]);
+            }
+            if (border >= 2) {
+                x >= (1) && (pixel_color += target[y][x - 1] * 10);
+                x < (width - 1) && (pixel_color += target[y][x + 1] * 10);
+                y >= (1) && (pixel_color += target[y - 1][x] * 10);
+                y < (16 - 1) && (pixel_color += target[y + 1][x] * 10);
 
-        x >= (1) && y >= (1) && (pixel_color += target[y - 1][x - 1]);
-        x < (width - 1) && y >= (1) && (pixel_color += target[y - 1][x + 1]);
-        x >= (1) && y < (16 - 1) && (pixel_color += target[y + 1][x - 1]);
-        x < (width - 1) && y < (16 - 1) &&
-            (pixel_color += target[y + 1][x + 1]);
+                x >= (1) && y >= (1) && (pixel_color += target[y - 1][x - 1]);
+                x < (width - 1) && y >= (1) &&
+                    (pixel_color += target[y - 1][x + 1]);
+                x >= (1) && y < (16 - 1) &&
+                    (pixel_color += target[y + 1][x - 1]);
+                x < (width - 1) && y < (16 - 1) &&
+                    (pixel_color += target[y + 1][x + 1]);
 
-        x >= (2) && (pixel_color += target[y][x - 2]);
-        x < (width - 2) && (pixel_color += target[y][x + 2]);
-        y >= (2) && (pixel_color += target[y - 2][x]);
-        y < (16 - 2) && (pixel_color += target[y + 2][x]);
-      }
+                x >= (2) && (pixel_color += target[y][x - 2]);
+                x < (width - 2) && (pixel_color += target[y][x + 2]);
+                y >= (2) && (pixel_color += target[y - 2][x]);
+                y < (16 - 2) && (pixel_color += target[y + 2][x]);
+            }
 
-      if (pixel_color >= 200)
-        dest[offs] = fgcolor;
-      else if (pixel_color >= 10) {
-        if (dest[offs] < 0xA0)
-          dest[offs] = 0xC1;
-        else
-          dest[offs] = 0xD1;
-      } else if (pixel_color > 0) {
-        dest[offs] = 0xCF;
-      }
+            if (pixel_color >= 200)
+                dest[offs] = fgcolor;
+            else if (pixel_color >= 10) {
+                if (dest[offs] < 0xA0)
+                    dest[offs] = 0xC1;
+                else
+                    dest[offs] = 0xD1;
+            } else if (pixel_color > 0) {
+                dest[offs] = 0xCF;
+            }
+        }
     }
-  }
 }
 
 void DrawTextTrans(uint8* dest, uint32 width, uint8* textmsg, uint8 fgcolor) {
-  DrawTextTransWH(dest, width, textmsg, fgcolor, 256, 16, 2);
+    DrawTextTransWH(dest, width, textmsg, fgcolor, 256, 16, 2);
 }

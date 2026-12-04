@@ -2,8 +2,8 @@
 #include <klib-macros.h>
 
 bool mpe_init(void (*entry)()) {
-  entry();
-  panic("MPE entry returns");
+    entry();
+    panic("MPE entry returns");
 }
 
 int cpu_count() { return 1; }
@@ -11,5 +11,5 @@ int cpu_count() { return 1; }
 int cpu_current() { return 0; }
 
 int atomic_xchg(int* addr, int newval) {
-  return __atomic_exchange_n(addr, newval, __ATOMIC_SEQ_CST);
+    return __atomic_exchange_n(addr, newval, __ATOMIC_SEQ_CST);
 }

@@ -51,32 +51,32 @@ void FCEU_KillVirtualVideo(void) {}
 * TODO: This function is Windows-only. It should probably be moved.
 **/
 int FCEU_InitVirtualVideo(void) {
-  //Some driver code may allocate XBuf externally.
-  //256 bytes per scanline, * 240 scanline maximum, +16 for alignment,
-  if (XBuf) return 1;
+    //Some driver code may allocate XBuf externally.
+    //256 bytes per scanline, * 240 scanline maximum, +16 for alignment,
+    if (XBuf) return 1;
 
-  XBuf = (u8*)FCEU_malloc(256 * 256 + 16);
-  //XBackBuf = (u8*)FCEU_malloc(256 * 256 + 16);
-  //XDBuf = (u8*)FCEU_malloc(256 * 256 + 16);
-  //XDBackBuf = (u8*)FCEU_malloc(256 * 256 + 16);
-  if (!XBuf)
-  //if(!XBuf || !XBackBuf || !XDBuf || !XDBackBuf)
-  {
-    return 0;
-  }
+    XBuf = (u8*)FCEU_malloc(256 * 256 + 16);
+    //XBackBuf = (u8*)FCEU_malloc(256 * 256 + 16);
+    //XDBuf = (u8*)FCEU_malloc(256 * 256 + 16);
+    //XDBackBuf = (u8*)FCEU_malloc(256 * 256 + 16);
+    if (!XBuf)
+    //if(!XBuf || !XBackBuf || !XDBuf || !XDBackBuf)
+    {
+        return 0;
+    }
 
-  xbsave = XBuf;
+    xbsave = XBuf;
 
-  if (sizeof(uint8*) == 4) {
-    uintptr_t m = (uintptr_t)XBuf;
-    m = (8 - m) & 7;
-    XBuf += m;
-  }
+    if (sizeof(uint8*) == 4) {
+        uintptr_t m = (uintptr_t)XBuf;
+        m = (8 - m) & 7;
+        XBuf += m;
+    }
 
-  memset(XBuf, 128, 256 * 256);
-  //memset(XBackBuf,128,256*256);
+    memset(XBuf, 128, 256 * 256);
+    //memset(XBackBuf,128,256*256);
 
-  return 1;
+    return 1;
 }
 
 #ifdef FRAMESKIP
@@ -93,19 +93,19 @@ static uint64 boop[60];
 static int boopcount = 0;
 
 void ShowFPS(void) {
-  static uint32 tsc = 0;
-  if (Show_FPS == false) return;
-  uint32 now = FCEUD_GetTime();
-  uint32 da = now - boop[boopcount];
-  int booplimit = PAL ? 50 : 60;
-  boop[boopcount] = now;
+    static uint32 tsc = 0;
+    if (Show_FPS == false) return;
+    uint32 now = FCEUD_GetTime();
+    uint32 da = now - boop[boopcount];
+    int booplimit = PAL ? 50 : 60;
+    boop[boopcount] = now;
 
-  if (now - tsc > 1000) {
-    tsc = now;
-    for (int i = 0; i < 40; i++) putch('\b');
-    printf("(System time: %ds) FPS = %d", now / 1000,
-           booplimit * FCEUD_GetTimeFreq() / da);
-  }
-  // It's not averaging FPS over exactly 1 second, but it's close enough.
-  boopcount = (boopcount + 1) % booplimit;
+    if (now - tsc > 1000) {
+        tsc = now;
+        for (int i = 0; i < 40; i++) putch('\b');
+        printf("(System time: %ds) FPS = %d", now / 1000,
+               booplimit * FCEUD_GetTimeFreq() / da);
+    }
+    // It's not averaging FPS over exactly 1 second, but it's close enough.
+    boopcount = (boopcount + 1) % booplimit;
 }

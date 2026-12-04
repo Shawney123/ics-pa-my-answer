@@ -30,14 +30,14 @@ uint32 timestamp;
 uint32 soundtimestamp;
 void (*MapIRQHook)(int a);
 
-#define ADDCYC(x)                             \
-  {                                           \
-    int __x = x;                              \
-    _tcount += __x;                           \
-    _count -= __x * 48;                       \
-    timestamp += __x;                         \
-    if (!overclocking) soundtimestamp += __x; \
-  }
+#define ADDCYC(x)                                 \
+    {                                             \
+        int __x = x;                              \
+        _tcount += __x;                           \
+        _count -= __x * 48;                       \
+        timestamp += __x;                         \
+        if (!overclocking) soundtimestamp += __x; \
+    }
 
 //normal memory read
 static INLINE uint8 RdMem(unsigned int A) { return (_DB = readb(A)); }
@@ -46,29 +46,29 @@ static INLINE uint8 RdMem(unsigned int A) { return (_DB = readb(A)); }
 static INLINE void WrMem(unsigned int A, uint8 V) { writeb(A, V); }
 
 static INLINE uint8 RdRAM(unsigned int A) {
-  //bbit edited: this was changed so cheat substituion would work
-  //return(_DB=ARead[A](A));
-  return (_DB = RAM[A]);
+    //bbit edited: this was changed so cheat substituion would work
+    //return(_DB=ARead[A](A));
+    return (_DB = RAM[A]);
 }
 
 static INLINE void WrRAM(unsigned int A, uint8 V) { RAM[A] = V; }
 
 uint8 X6502_DMR(uint32 A) {
-  ADDCYC(1);
-  return (X.DB = readb(A));
+    ADDCYC(1);
+    return (X.DB = readb(A));
 }
 
 void X6502_DMW(uint32 A, uint8 V) {
-  ADDCYC(1);
-  writeb(A, V);
+    ADDCYC(1);
+    writeb(A, V);
 }
 
-#define PUSH(V)              \
-  {                          \
-    uint8 VTMP = V;          \
-    WrRAM(0x100 + _S, VTMP); \
-    _S--;                    \
-  }
+#define PUSH(V)                  \
+    {                            \
+        uint8 VTMP = V;          \
+        WrRAM(0x100 + _S, VTMP); \
+        _S--;                    \
+    }
 
 #define POP() RdRAM(0x100 + (++_S))
 
@@ -76,89 +76,89 @@ static uint8 ZNTable[256];
 /* Some of these operations will only make sense if you know what the flag
    constants are. */
 
-#define X_ZN(zort)          \
-  _P &= ~(Z_FLAG | N_FLAG); \
-  _P |= ZNTable[zort]
+#define X_ZN(zort)            \
+    _P &= ~(Z_FLAG | N_FLAG); \
+    _P |= ZNTable[zort]
 #define X_ZNT(zort) _P |= ZNTable[zort]
 
-#define JR(cond)                          \
-  ;                                       \
-  {                                       \
-    if (cond) {                           \
-      uint32 tmp;                         \
-      int32 disp;                         \
-      disp = (int8)RdMem(_PC);            \
-      _PC++;                              \
-      ADDCYC(1);                          \
-      tmp = _PC;                          \
-      _PC += disp;                        \
-      if ((tmp ^ _PC) & 0x100) ADDCYC(1); \
-    } else                                \
-      _PC++;                              \
-  }
+#define JR(cond)                                \
+    ;                                           \
+    {                                           \
+        if (cond) {                             \
+            uint32 tmp;                         \
+            int32 disp;                         \
+            disp = (int8)RdMem(_PC);            \
+            _PC++;                              \
+            ADDCYC(1);                          \
+            tmp = _PC;                          \
+            _PC += disp;                        \
+            if ((tmp ^ _PC) & 0x100) ADDCYC(1); \
+        } else                                  \
+            _PC++;                              \
+    }
 
 #define LDA \
-  _A = x;   \
-  X_ZN(_A)
+    _A = x; \
+    X_ZN(_A)
 #define LDX \
-  _X = x;   \
-  X_ZN(_X)
+    _X = x; \
+    X_ZN(_X)
 #define LDY \
-  _Y = x;   \
-  X_ZN(_Y)
+    _Y = x; \
+    X_ZN(_Y)
 
 /*  All of the freaky arithmetic operations. */
-#define AND \
-  _A &= x;  \
-  X_ZN(_A)
-#define BIT                          \
-  _P &= ~(Z_FLAG | V_FLAG | N_FLAG); \
-  _P |= ZNTable[x & _A] & Z_FLAG;    \
-  _P |= x & (V_FLAG | N_FLAG)
-#define EOR \
-  _A ^= x;  \
-  X_ZN(_A)
-#define ORA \
-  _A |= x;  \
-  X_ZN(_A)
+#define AND  \
+    _A &= x; \
+    X_ZN(_A)
+#define BIT                            \
+    _P &= ~(Z_FLAG | V_FLAG | N_FLAG); \
+    _P |= ZNTable[x & _A] & Z_FLAG;    \
+    _P |= x & (V_FLAG | N_FLAG)
+#define EOR  \
+    _A ^= x; \
+    X_ZN(_A)
+#define ORA  \
+    _A |= x; \
+    X_ZN(_A)
 
-#define ADC                                                      \
-  {                                                              \
-    uint32 l = _A + x + (_P & 1);                                \
-    _P &= ~(Z_FLAG | C_FLAG | N_FLAG | V_FLAG);                  \
-    _P |= ((((_A ^ x) & 0x80) ^ 0x80) & ((_A ^ l) & 0x80)) >> 1; \
-    _P |= (l >> 8) & C_FLAG;                                     \
-    _A = l;                                                      \
-    X_ZNT(_A);                                                   \
-  }
+#define ADC                                                          \
+    {                                                                \
+        uint32 l = _A + x + (_P & 1);                                \
+        _P &= ~(Z_FLAG | C_FLAG | N_FLAG | V_FLAG);                  \
+        _P |= ((((_A ^ x) & 0x80) ^ 0x80) & ((_A ^ l) & 0x80)) >> 1; \
+        _P |= (l >> 8) & C_FLAG;                                     \
+        _A = l;                                                      \
+        X_ZNT(_A);                                                   \
+    }
 
-#define SBC                                     \
-  {                                             \
-    uint32 l = _A - x - ((_P & 1) ^ 1);         \
-    _P &= ~(Z_FLAG | C_FLAG | N_FLAG | V_FLAG); \
-    _P |= ((_A ^ l) & (_A ^ x) & 0x80) >> 1;    \
-    _P |= ((l >> 8) & C_FLAG) ^ C_FLAG;         \
-    _A = l;                                     \
-    X_ZNT(_A);                                  \
-  }
+#define SBC                                         \
+    {                                               \
+        uint32 l = _A - x - ((_P & 1) ^ 1);         \
+        _P &= ~(Z_FLAG | C_FLAG | N_FLAG | V_FLAG); \
+        _P |= ((_A ^ l) & (_A ^ x) & 0x80) >> 1;    \
+        _P |= ((l >> 8) & C_FLAG) ^ C_FLAG;         \
+        _A = l;                                     \
+        X_ZNT(_A);                                  \
+    }
 
-#define CMPL(a1, a2)                    \
-  {                                     \
-    uint32 t = a1 - a2;                 \
-    X_ZN(t & 0xFF);                     \
-    _P &= ~C_FLAG;                      \
-    _P |= ((t >> 8) & C_FLAG) ^ C_FLAG; \
-  }
+#define CMPL(a1, a2)                        \
+    {                                       \
+        uint32 t = a1 - a2;                 \
+        X_ZN(t & 0xFF);                     \
+        _P &= ~C_FLAG;                      \
+        _P |= ((t >> 8) & C_FLAG) ^ C_FLAG; \
+    }
 
 /* Special undocumented operation.  Very similar to CMP. */
-#define AXS                             \
-  {                                     \
-    uint32 t = (_A & _X) - x;           \
-    X_ZN(t & 0xFF);                     \
-    _P &= ~C_FLAG;                      \
-    _P |= ((t >> 8) & C_FLAG) ^ C_FLAG; \
-    _X = t;                             \
-  }
+#define AXS                                 \
+    {                                       \
+        uint32 t = (_A & _X) - x;           \
+        X_ZN(t & 0xFF);                     \
+        _P &= ~C_FLAG;                      \
+        _P |= ((t >> 8) & C_FLAG) ^ C_FLAG; \
+        _X = t;                             \
+    }
 
 #define CMP CMPL(_A, x)
 #define CPX CMPL(_X, x)
@@ -166,352 +166,352 @@ static uint8 ZNTable[256];
 
 /* The following operations modify the byte being worked on. */
 #define DEC \
-  x--;      \
-  X_ZN(x)
+    x--;    \
+    X_ZN(x)
 #define INC \
-  x++;      \
-  X_ZN(x)
+    x++;    \
+    X_ZN(x)
 
-#define ASL      \
-  _P &= ~C_FLAG; \
-  _P |= x >> 7;  \
-  x <<= 1;       \
-  X_ZN(x)
-#define LSR                          \
-  _P &= ~(C_FLAG | N_FLAG | Z_FLAG); \
-  _P |= x & 1;                       \
-  x >>= 1;                           \
-  X_ZNT(x)
+#define ASL        \
+    _P &= ~C_FLAG; \
+    _P |= x >> 7;  \
+    x <<= 1;       \
+    X_ZN(x)
+#define LSR                            \
+    _P &= ~(C_FLAG | N_FLAG | Z_FLAG); \
+    _P |= x & 1;                       \
+    x >>= 1;                           \
+    X_ZNT(x)
 
 /* For undocumented instructions, maybe for other things later... */
-#define LSRA                         \
-  _P &= ~(C_FLAG | N_FLAG | Z_FLAG); \
-  _P |= _A & 1;                      \
-  _A >>= 1;                          \
-  X_ZNT(_A)
+#define LSRA                           \
+    _P &= ~(C_FLAG | N_FLAG | Z_FLAG); \
+    _P |= _A & 1;                      \
+    _A >>= 1;                          \
+    X_ZNT(_A)
 
-#define ROL                            \
-  {                                    \
-    uint8 l = x >> 7;                  \
-    x <<= 1;                           \
-    x |= _P & C_FLAG;                  \
-    _P &= ~(Z_FLAG | N_FLAG | C_FLAG); \
-    _P |= l;                           \
-    X_ZNT(x);                          \
-  }
-#define ROR                            \
-  {                                    \
-    uint8 l = x & 1;                   \
-    x >>= 1;                           \
-    x |= (_P & C_FLAG) << 7;           \
-    _P &= ~(Z_FLAG | N_FLAG | C_FLAG); \
-    _P |= l;                           \
-    X_ZNT(x);                          \
-  }
+#define ROL                                \
+    {                                      \
+        uint8 l = x >> 7;                  \
+        x <<= 1;                           \
+        x |= _P & C_FLAG;                  \
+        _P &= ~(Z_FLAG | N_FLAG | C_FLAG); \
+        _P |= l;                           \
+        X_ZNT(x);                          \
+    }
+#define ROR                                \
+    {                                      \
+        uint8 l = x & 1;                   \
+        x >>= 1;                           \
+        x |= (_P & C_FLAG) << 7;           \
+        _P &= ~(Z_FLAG | N_FLAG | C_FLAG); \
+        _P |= l;                           \
+        X_ZNT(x);                          \
+    }
 
 /* Icky icky thing for some undocumented instructions.  Can easily be
    broken if names of local variables are changed.
 */
 
 /* Absolute */
-#define GetAB(target)          \
-  {                            \
-    target = RdMem(_PC);       \
-    _PC++;                     \
-    target |= RdMem(_PC) << 8; \
-    _PC++;                     \
-  }
+#define GetAB(target)              \
+    {                              \
+        target = RdMem(_PC);       \
+        _PC++;                     \
+        target |= RdMem(_PC) << 8; \
+        _PC++;                     \
+    }
 
 /* Absolute Indexed(for reads) */
-#define GetABIRD(target, i)       \
-  {                               \
-    unsigned int tmp;             \
-    GetAB(tmp);                   \
-    target = tmp;                 \
-    target += i;                  \
-    if ((target ^ tmp) & 0x100) { \
-      target &= 0xFFFF;           \
-      RdMem(target ^ 0x100);      \
-      ADDCYC(1);                  \
-    }                             \
-  }
+#define GetABIRD(target, i)           \
+    {                                 \
+        unsigned int tmp;             \
+        GetAB(tmp);                   \
+        target = tmp;                 \
+        target += i;                  \
+        if ((target ^ tmp) & 0x100) { \
+            target &= 0xFFFF;         \
+            RdMem(target ^ 0x100);    \
+            ADDCYC(1);                \
+        }                             \
+    }
 
 /* Absolute Indexed(for writes and rmws) */
-#define GetABIWR(target, i)                   \
-  {                                           \
-    unsigned int rt;                          \
-    GetAB(rt);                                \
-    target = rt;                              \
-    target += i;                              \
-    target &= 0xFFFF;                         \
-    RdMem((target & 0x00FF) | (rt & 0xFF00)); \
-  }
+#define GetABIWR(target, i)                       \
+    {                                             \
+        unsigned int rt;                          \
+        GetAB(rt);                                \
+        target = rt;                              \
+        target += i;                              \
+        target &= 0xFFFF;                         \
+        RdMem((target & 0x00FF) | (rt & 0xFF00)); \
+    }
 
 /* Zero Page */
-#define GetZP(target)    \
-  {                      \
-    target = RdMem(_PC); \
-    _PC++;               \
-  }
+#define GetZP(target)        \
+    {                        \
+        target = RdMem(_PC); \
+        _PC++;               \
+    }
 
 /* Zero Page Indexed */
-#define GetZPI(target, i)    \
-  {                          \
-    target = i + RdMem(_PC); \
-    _PC++;                   \
-  }
+#define GetZPI(target, i)        \
+    {                            \
+        target = i + RdMem(_PC); \
+        _PC++;                   \
+    }
 
 /* Indexed Indirect */
-#define GetIX(target)          \
-  {                            \
-    uint8 tmp;                 \
-    tmp = RdMem(_PC);          \
-    _PC++;                     \
-    tmp += _X;                 \
-    target = RdRAM(tmp);       \
-    tmp++;                     \
-    target |= RdRAM(tmp) << 8; \
-  }
+#define GetIX(target)              \
+    {                              \
+        uint8 tmp;                 \
+        tmp = RdMem(_PC);          \
+        _PC++;                     \
+        tmp += _X;                 \
+        target = RdRAM(tmp);       \
+        tmp++;                     \
+        target |= RdRAM(tmp) << 8; \
+    }
 
 /* Indirect Indexed(for reads) */
-#define GetIYRD(target)          \
-  {                              \
-    unsigned int rt;             \
-    uint8 tmp;                   \
-    tmp = RdMem(_PC);            \
-    _PC++;                       \
-    rt = RdRAM(tmp);             \
-    tmp++;                       \
-    rt |= RdRAM(tmp) << 8;       \
-    target = rt;                 \
-    target += _Y;                \
-    if ((target ^ rt) & 0x100) { \
-      target &= 0xFFFF;          \
-      RdMem(target ^ 0x100);     \
-      ADDCYC(1);                 \
-    }                            \
-  }
+#define GetIYRD(target)              \
+    {                                \
+        unsigned int rt;             \
+        uint8 tmp;                   \
+        tmp = RdMem(_PC);            \
+        _PC++;                       \
+        rt = RdRAM(tmp);             \
+        tmp++;                       \
+        rt |= RdRAM(tmp) << 8;       \
+        target = rt;                 \
+        target += _Y;                \
+        if ((target ^ rt) & 0x100) { \
+            target &= 0xFFFF;        \
+            RdMem(target ^ 0x100);   \
+            ADDCYC(1);               \
+        }                            \
+    }
 
 /* Indirect Indexed(for writes and rmws) */
-#define GetIYWR(target)                       \
-  {                                           \
-    unsigned int rt;                          \
-    uint8 tmp;                                \
-    tmp = RdMem(_PC);                         \
-    _PC++;                                    \
-    rt = RdRAM(tmp);                          \
-    tmp++;                                    \
-    rt |= RdRAM(tmp) << 8;                    \
-    target = rt;                              \
-    target += _Y;                             \
-    target &= 0xFFFF;                         \
-    RdMem((target & 0x00FF) | (rt & 0xFF00)); \
-  }
+#define GetIYWR(target)                           \
+    {                                             \
+        unsigned int rt;                          \
+        uint8 tmp;                                \
+        tmp = RdMem(_PC);                         \
+        _PC++;                                    \
+        rt = RdRAM(tmp);                          \
+        tmp++;                                    \
+        rt |= RdRAM(tmp) << 8;                    \
+        target = rt;                              \
+        target += _Y;                             \
+        target &= 0xFFFF;                         \
+        RdMem((target & 0x00FF) | (rt & 0xFF00)); \
+    }
 
 /* Now come the macros to wrap up all of the above stuff addressing mode functions
    and operation macros.  Note that operation macros will always operate(redundant
    redundant) on the variable "x".
 */
 
-#define RMW_A(op) \
-  {               \
-    uint8 x = _A; \
-    op;           \
-    _A = x;       \
-    break;        \
-  } /* Meh... */
-#define RMW_AB(op)  \
-  {                 \
-    unsigned int A; \
-    uint8 x;        \
-    GetAB(A);       \
-    x = RdMem(A);   \
-    WrMem(A, x);    \
-    op;             \
-    WrMem(A, x);    \
-    break;          \
-  }
-#define RMW_ABI(reg, op) \
-  {                      \
-    unsigned int A;      \
-    uint8 x;             \
-    GetABIWR(A, reg);    \
-    x = RdMem(A);        \
-    WrMem(A, x);         \
-    op;                  \
-    WrMem(A, x);         \
-    break;               \
-  }
+#define RMW_A(op)     \
+    {                 \
+        uint8 x = _A; \
+        op;           \
+        _A = x;       \
+        break;        \
+    } /* Meh... */
+#define RMW_AB(op)      \
+    {                   \
+        unsigned int A; \
+        uint8 x;        \
+        GetAB(A);       \
+        x = RdMem(A);   \
+        WrMem(A, x);    \
+        op;             \
+        WrMem(A, x);    \
+        break;          \
+    }
+#define RMW_ABI(reg, op)  \
+    {                     \
+        unsigned int A;   \
+        uint8 x;          \
+        GetABIWR(A, reg); \
+        x = RdMem(A);     \
+        WrMem(A, x);      \
+        op;               \
+        WrMem(A, x);      \
+        break;            \
+    }
 #define RMW_ABX(op) RMW_ABI(_X, op)
 #define RMW_ABY(op) RMW_ABI(_Y, op)
-#define RMW_IX(op)  \
-  {                 \
-    unsigned int A; \
-    uint8 x;        \
-    GetIX(A);       \
-    x = RdMem(A);   \
-    WrMem(A, x);    \
-    op;             \
-    WrMem(A, x);    \
-    break;          \
-  }
-#define RMW_IY(op)  \
-  {                 \
-    unsigned int A; \
-    uint8 x;        \
-    GetIYWR(A);     \
-    x = RdMem(A);   \
-    WrMem(A, x);    \
-    op;             \
-    WrMem(A, x);    \
-    break;          \
-  }
-#define RMW_ZP(op) \
-  {                \
-    uint8 A;       \
-    uint8 x;       \
-    GetZP(A);      \
-    x = RdRAM(A);  \
-    op;            \
-    WrRAM(A, x);   \
-    break;         \
-  }
-#define RMW_ZPX(op) \
-  {                 \
-    uint8 A;        \
-    uint8 x;        \
-    GetZPI(A, _X);  \
-    x = RdRAM(A);   \
-    op;             \
-    WrRAM(A, x);    \
-    break;          \
-  }
+#define RMW_IX(op)      \
+    {                   \
+        unsigned int A; \
+        uint8 x;        \
+        GetIX(A);       \
+        x = RdMem(A);   \
+        WrMem(A, x);    \
+        op;             \
+        WrMem(A, x);    \
+        break;          \
+    }
+#define RMW_IY(op)      \
+    {                   \
+        unsigned int A; \
+        uint8 x;        \
+        GetIYWR(A);     \
+        x = RdMem(A);   \
+        WrMem(A, x);    \
+        op;             \
+        WrMem(A, x);    \
+        break;          \
+    }
+#define RMW_ZP(op)    \
+    {                 \
+        uint8 A;      \
+        uint8 x;      \
+        GetZP(A);     \
+        x = RdRAM(A); \
+        op;           \
+        WrRAM(A, x);  \
+        break;        \
+    }
+#define RMW_ZPX(op)    \
+    {                  \
+        uint8 A;       \
+        uint8 x;       \
+        GetZPI(A, _X); \
+        x = RdRAM(A);  \
+        op;            \
+        WrRAM(A, x);   \
+        break;         \
+    }
 
-#define LD_IM(op)   \
-  {                 \
-    uint8 x;        \
-    x = RdMem(_PC); \
-    _PC++;          \
-    op;             \
-    break;          \
-  }
-#define LD_ZP(op) \
-  {               \
-    uint8 A;      \
-    uint8 x;      \
-    GetZP(A);     \
-    x = RdRAM(A); \
-    op;           \
-    break;        \
-  }
-#define LD_ZPX(op) \
-  {                \
-    uint8 A;       \
-    uint8 x;       \
-    GetZPI(A, _X); \
-    x = RdRAM(A);  \
-    op;            \
-    break;         \
-  }
-#define LD_ZPY(op) \
-  {                \
-    uint8 A;       \
-    uint8 x;       \
-    GetZPI(A, _Y); \
-    x = RdRAM(A);  \
-    op;            \
-    break;         \
-  }
-#define LD_AB(op)                    \
-  {                                  \
-    unsigned int A;                  \
-    __attribute__((unused)) uint8 x; \
-    GetAB(A);                        \
-    x = RdMem(A);                    \
-    op;                              \
-    break;                           \
-  }
-#define LD_ABI(reg, op)              \
-  {                                  \
-    unsigned int A;                  \
-    __attribute__((unused)) uint8 x; \
-    GetABIRD(A, reg);                \
-    x = RdMem(A);                    \
-    op;                              \
-    break;                           \
-  }
+#define LD_IM(op)       \
+    {                   \
+        uint8 x;        \
+        x = RdMem(_PC); \
+        _PC++;          \
+        op;             \
+        break;          \
+    }
+#define LD_ZP(op)     \
+    {                 \
+        uint8 A;      \
+        uint8 x;      \
+        GetZP(A);     \
+        x = RdRAM(A); \
+        op;           \
+        break;        \
+    }
+#define LD_ZPX(op)     \
+    {                  \
+        uint8 A;       \
+        uint8 x;       \
+        GetZPI(A, _X); \
+        x = RdRAM(A);  \
+        op;            \
+        break;         \
+    }
+#define LD_ZPY(op)     \
+    {                  \
+        uint8 A;       \
+        uint8 x;       \
+        GetZPI(A, _Y); \
+        x = RdRAM(A);  \
+        op;            \
+        break;         \
+    }
+#define LD_AB(op)                        \
+    {                                    \
+        unsigned int A;                  \
+        __attribute__((unused)) uint8 x; \
+        GetAB(A);                        \
+        x = RdMem(A);                    \
+        op;                              \
+        break;                           \
+    }
+#define LD_ABI(reg, op)                  \
+    {                                    \
+        unsigned int A;                  \
+        __attribute__((unused)) uint8 x; \
+        GetABIRD(A, reg);                \
+        x = RdMem(A);                    \
+        op;                              \
+        break;                           \
+    }
 #define LD_ABX(op) LD_ABI(_X, op)
 #define LD_ABY(op) LD_ABI(_Y, op)
-#define LD_IX(op)   \
-  {                 \
-    unsigned int A; \
-    uint8 x;        \
-    GetIX(A);       \
-    x = RdMem(A);   \
-    op;             \
-    break;          \
-  }
-#define LD_IY(op)   \
-  {                 \
-    unsigned int A; \
-    uint8 x;        \
-    GetIYRD(A);     \
-    x = RdMem(A);   \
-    op;             \
-    break;          \
-  }
+#define LD_IX(op)       \
+    {                   \
+        unsigned int A; \
+        uint8 x;        \
+        GetIX(A);       \
+        x = RdMem(A);   \
+        op;             \
+        break;          \
+    }
+#define LD_IY(op)       \
+    {                   \
+        unsigned int A; \
+        uint8 x;        \
+        GetIYRD(A);     \
+        x = RdMem(A);   \
+        op;             \
+        break;          \
+    }
 
-#define ST_ZP(r) \
-  {              \
-    uint8 A;     \
-    GetZP(A);    \
-    WrRAM(A, r); \
-    break;       \
-  }
-#define ST_ZPX(r)  \
-  {                \
-    uint8 A;       \
-    GetZPI(A, _X); \
-    WrRAM(A, r);   \
-    break;         \
-  }
-#define ST_ZPY(r)  \
-  {                \
-    uint8 A;       \
-    GetZPI(A, _Y); \
-    WrRAM(A, r);   \
-    break;         \
-  }
-#define ST_AB(r)    \
-  {                 \
-    unsigned int A; \
-    GetAB(A);       \
-    WrMem(A, r);    \
-    break;          \
-  }
-#define ST_ABI(reg, r) \
-  {                    \
-    unsigned int A;    \
-    GetABIWR(A, reg);  \
-    WrMem(A, r);       \
-    break;             \
-  }
+#define ST_ZP(r)     \
+    {                \
+        uint8 A;     \
+        GetZP(A);    \
+        WrRAM(A, r); \
+        break;       \
+    }
+#define ST_ZPX(r)      \
+    {                  \
+        uint8 A;       \
+        GetZPI(A, _X); \
+        WrRAM(A, r);   \
+        break;         \
+    }
+#define ST_ZPY(r)      \
+    {                  \
+        uint8 A;       \
+        GetZPI(A, _Y); \
+        WrRAM(A, r);   \
+        break;         \
+    }
+#define ST_AB(r)        \
+    {                   \
+        unsigned int A; \
+        GetAB(A);       \
+        WrMem(A, r);    \
+        break;          \
+    }
+#define ST_ABI(reg, r)    \
+    {                     \
+        unsigned int A;   \
+        GetABIWR(A, reg); \
+        WrMem(A, r);      \
+        break;            \
+    }
 #define ST_ABX(r) ST_ABI(_X, r)
 #define ST_ABY(r) ST_ABI(_Y, r)
-#define ST_IX(r)    \
-  {                 \
-    unsigned int A; \
-    GetIX(A);       \
-    WrMem(A, r);    \
-    break;          \
-  }
-#define ST_IY(r)    \
-  {                 \
-    unsigned int A; \
-    GetIYWR(A);     \
-    WrMem(A, r);    \
-    break;          \
-  }
+#define ST_IX(r)        \
+    {                   \
+        unsigned int A; \
+        GetIX(A);       \
+        WrMem(A, r);    \
+        break;          \
+    }
+#define ST_IY(r)        \
+    {                   \
+        unsigned int A; \
+        GetIYWR(A);     \
+        WrMem(A, r);    \
+        break;          \
+    }
 
 static uint8 CycTable[256] = {
     /*0x00*/ 7, 6, 2, 8, 3, 3, 5, 5, 3, 2, 2, 2, 4, 4, 6, 6,
@@ -545,114 +545,114 @@ void X6502_Reset(void) { _IRQlow = FCEU_IQRESET; }
 * Initializes the 6502 CPU
 **/
 void X6502_Init(void) {
-  unsigned int i;
+    unsigned int i;
 
-  // Initialize the CPU structure
-  memset((void*)&X, 0, sizeof(X));
+    // Initialize the CPU structure
+    memset((void*)&X, 0, sizeof(X));
 
-  for (i = 0; i < sizeof(ZNTable); i++) {
-    if (!i) {
-      ZNTable[i] = Z_FLAG;
-    } else if (i & 0x80) {
-      ZNTable[i] = N_FLAG;
-    } else {
-      ZNTable[i] = 0;
+    for (i = 0; i < sizeof(ZNTable); i++) {
+        if (!i) {
+            ZNTable[i] = Z_FLAG;
+        } else if (i & 0x80) {
+            ZNTable[i] = N_FLAG;
+        } else {
+            ZNTable[i] = 0;
+        }
     }
-  }
 }
 
 extern int StackAddrBackup;
 void X6502_Power(void) {
-  _count = _tcount = _IRQlow = _PC = _A = _X = _Y = _P = _PI = _DB = _jammed =
-      0;
-  _S = 0xFD;
-  timestamp = soundtimestamp = 0;
-  X6502_Reset();
-  //StackAddrBackup = -1;
+    _count = _tcount = _IRQlow = _PC = _A = _X = _Y = _P = _PI = _DB = _jammed =
+        0;
+    _S = 0xFD;
+    timestamp = soundtimestamp = 0;
+    X6502_Reset();
+    //StackAddrBackup = -1;
 }
 
 void X6502_Run(int32 cycles) {
-  if (PAL)
-    cycles *= 15;  // 15*4=60
-  else
-    cycles *= 16;  // 16*4=64
+    if (PAL)
+        cycles *= 15;  // 15*4=60
+    else
+        cycles *= 16;  // 16*4=64
 
-  _count += cycles;
-  extern int test;
-  test++;
-  while (_count > 0) {
-    int32 temp;
-    uint8 b1;
+    _count += cycles;
+    extern int test;
+    test++;
+    while (_count > 0) {
+        int32 temp;
+        uint8 b1;
 
-    if (_IRQlow) {
-      if (_IRQlow & FCEU_IQRESET) {
-        DEBUG(if (debug_loggingCD) LogCDVectors(0xFFFC);)
-        _PC = RdMem(0xFFFC);
-        _PC |= RdMem(0xFFFD) << 8;
-        _jammed = 0;
-        _PI = _P = I_FLAG;
-        _IRQlow &= ~FCEU_IQRESET;
-      } else if (_IRQlow & FCEU_IQNMI2) {
-        _IRQlow &= ~FCEU_IQNMI2;
-        _IRQlow |= FCEU_IQNMI;
-      } else if (_IRQlow & FCEU_IQNMI) {
-        if (!_jammed) {
-          ADDCYC(7);
-          PUSH(_PC >> 8);
-          PUSH(_PC);
-          PUSH((_P & ~B_FLAG) | (U_FLAG));
-          _P |= I_FLAG;
-          DEBUG(if (debug_loggingCD) LogCDVectors(0xFFFA));
-          _PC = RdMem(0xFFFA);
-          _PC |= RdMem(0xFFFB) << 8;
-          _IRQlow &= ~FCEU_IQNMI;
+        if (_IRQlow) {
+            if (_IRQlow & FCEU_IQRESET) {
+                DEBUG(if (debug_loggingCD) LogCDVectors(0xFFFC);)
+                _PC = RdMem(0xFFFC);
+                _PC |= RdMem(0xFFFD) << 8;
+                _jammed = 0;
+                _PI = _P = I_FLAG;
+                _IRQlow &= ~FCEU_IQRESET;
+            } else if (_IRQlow & FCEU_IQNMI2) {
+                _IRQlow &= ~FCEU_IQNMI2;
+                _IRQlow |= FCEU_IQNMI;
+            } else if (_IRQlow & FCEU_IQNMI) {
+                if (!_jammed) {
+                    ADDCYC(7);
+                    PUSH(_PC >> 8);
+                    PUSH(_PC);
+                    PUSH((_P & ~B_FLAG) | (U_FLAG));
+                    _P |= I_FLAG;
+                    DEBUG(if (debug_loggingCD) LogCDVectors(0xFFFA));
+                    _PC = RdMem(0xFFFA);
+                    _PC |= RdMem(0xFFFB) << 8;
+                    _IRQlow &= ~FCEU_IQNMI;
+                }
+            } else {
+                if (!(_PI & I_FLAG) && !_jammed) {
+                    ADDCYC(7);
+                    PUSH(_PC >> 8);
+                    PUSH(_PC);
+                    PUSH((_P & ~B_FLAG) | (U_FLAG));
+                    _P |= I_FLAG;
+                    DEBUG(if (debug_loggingCD) LogCDVectors(0xFFFE));
+                    _PC = RdMem(0xFFFE);
+                    _PC |= RdMem(0xFFFF) << 8;
+                }
+            }
+            _IRQlow &= ~(FCEU_IQTEMP);
+            if (_count <= 0) {
+                _PI = _P;
+                return;
+            }  //Should increase accuracy without a
+            //major speed hit.
         }
-      } else {
-        if (!(_PI & I_FLAG) && !_jammed) {
-          ADDCYC(7);
-          PUSH(_PC >> 8);
-          PUSH(_PC);
-          PUSH((_P & ~B_FLAG) | (U_FLAG));
-          _P |= I_FLAG;
-          DEBUG(if (debug_loggingCD) LogCDVectors(0xFFFE));
-          _PC = RdMem(0xFFFE);
-          _PC |= RdMem(0xFFFF) << 8;
-        }
-      }
-      _IRQlow &= ~(FCEU_IQTEMP);
-      if (_count <= 0) {
+
+        //will probably cause a major speed decrease on low-end systems
+        DEBUG(DebugCycle());
+
+        //IncrementInstructionsCounters();
+
         _PI = _P;
-        return;
-      }  //Should increase accuracy without a
-      //major speed hit.
-    }
+        b1 = RdMem(_PC);
 
-    //will probably cause a major speed decrease on low-end systems
-    DEBUG(DebugCycle());
+        ADDCYC(CycTable[b1]);
 
-    //IncrementInstructionsCounters();
+        temp = _tcount;
+        _tcount = 0;
+        if (MapIRQHook) MapIRQHook(temp);
 
-    _PI = _P;
-    b1 = RdMem(_PC);
+        if (!overclocking) FCEU_SoundCPUHook(temp);
 
-    ADDCYC(CycTable[b1]);
-
-    temp = _tcount;
-    _tcount = 0;
-    if (MapIRQHook) MapIRQHook(temp);
-
-    if (!overclocking) FCEU_SoundCPUHook(temp);
-
-    uint32 lastPC = _PC;
-    _PC++;
-    switch (b1) {
+        uint32 lastPC = _PC;
+        _PC++;
+        switch (b1) {
 #include "ops.inc"
+        }
+        if (lastPC == _PC && _count > 0) {
+            // spinning, just finish the run
+            ADDCYC(_count / 48);
+        }
     }
-    if (lastPC == _PC && _count > 0) {
-      // spinning, just finish the run
-      ADDCYC(_count / 48);
-    }
-  }
 }
 
 //--------------------------
@@ -662,15 +662,15 @@ void FCEUI_NMI(void) { _IRQlow |= FCEU_IQNMI; }
 void FCEUI_IRQ(void) { _IRQlow |= FCEU_IQTEMP; }
 
 void FCEUI_GetIVectors(uint16* reset, uint16* irq, uint16* nmi) {
-  fceuindbg = 1;
+    fceuindbg = 1;
 
-  *reset = RdMem(0xFFFC);
-  *reset |= RdMem(0xFFFD) << 8;
-  *nmi = RdMem(0xFFFA);
-  *nmi |= RdMem(0xFFFB) << 8;
-  *irq = RdMem(0xFFFE);
-  *irq |= RdMem(0xFFFF) << 8;
-  fceuindbg = 0;
+    *reset = RdMem(0xFFFC);
+    *reset |= RdMem(0xFFFD) << 8;
+    *nmi = RdMem(0xFFFA);
+    *nmi |= RdMem(0xFFFB) << 8;
+    *irq = RdMem(0xFFFE);
+    *irq |= RdMem(0xFFFF) << 8;
+    fceuindbg = 0;
 }
 
 //the opsize table is used to quickly grab the instruction sizes (in bytes)

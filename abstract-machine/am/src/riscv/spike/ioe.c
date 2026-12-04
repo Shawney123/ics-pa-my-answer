@@ -6,8 +6,8 @@ void __am_timer_rtc(AM_TIMER_RTC_T*);
 void __am_timer_uptime(AM_TIMER_UPTIME_T*);
 
 static void __am_timer_config(AM_TIMER_CONFIG_T* cfg) {
-  cfg->present = true;
-  cfg->has_rtc = true;
+    cfg->present = true;
+    cfg->has_rtc = true;
 }
 
 typedef void (*handler_t)(void* buf);
@@ -20,10 +20,10 @@ static void* lut[128] = {
 static void fail(void* buf) { panic("access nonexist register"); }
 
 bool ioe_init() {
-  for (int i = 0; i < LENGTH(lut); i++)
-    if (!lut[i]) lut[i] = fail;
-  __am_timer_init();
-  return true;
+    for (int i = 0; i < LENGTH(lut); i++)
+        if (!lut[i]) lut[i] = fail;
+    __am_timer_init();
+    return true;
 }
 
 void ioe_read(int reg, void* buf) { ((handler_t)lut[reg])(buf); }

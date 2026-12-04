@@ -45,32 +45,32 @@ extern int gametype;
  * Necessary for proper GUI functioning (configuring when a game isn't loaded).
  */
 void InputUserActiveFix() {
-  int x;
-  for (x = 0; x < 3; x++) {
-    CurInputType[x] = UsrInputType[x];
-  }
+    int x;
+    for (x = 0; x < 3; x++) {
+        CurInputType[x] = UsrInputType[x];
+    }
 }
 
 /**
  * Parse game information and configure the input devices accordingly.
  */
 void ParseGIInput(FCEUGI* gi) {
-  gametype = gi->type;
+    gametype = gi->type;
 
-  CurInputType[0] = UsrInputType[0];
-  CurInputType[1] = UsrInputType[1];
-  CurInputType[2] = UsrInputType[2];
+    CurInputType[0] = UsrInputType[0];
+    CurInputType[1] = UsrInputType[1];
+    CurInputType[2] = UsrInputType[2];
 
-  if (gi->input[0] >= 0) {
-    CurInputType[0] = gi->input[0];
-  }
-  if (gi->input[1] >= 0) {
-    CurInputType[1] = gi->input[1];
-  }
-  if (gi->inputfc >= 0) {
-    CurInputType[2] = gi->inputfc;
-  }
-  cspec = gi->cspecial;
+    if (gi->input[0] >= 0) {
+        CurInputType[0] = gi->input[0];
+    }
+    if (gi->input[1] >= 0) {
+        CurInputType[1] = gi->input[1];
+    }
+    if (gi->inputfc >= 0) {
+        CurInputType[2] = gi->inputfc;
+    }
+    cspec = gi->cspecial;
 }
 
 static void UpdateGamepad(void);
@@ -89,19 +89,19 @@ unsigned int* GetKeyboard(void) { return (unsigned int*)(g_keyState); }
  * Parse keyboard commands and execute accordingly.
  */
 static void KeyboardCommands() {
-  // get the keyboard input
-  int keycode;
-  do {
-    AM_INPUT_KEYBRD_T ev = io_read(AM_INPUT_KEYBRD);
-    assert(ev.keycode < 256);
-    keycode = ev.keycode;
-    g_keyState[keycode] = ev.keydown;
-    if (ev.keydown && (keycode == AM_KEY_ESCAPE || keycode == AM_KEY_Q))
-      halt(0);
-  } while (keycode != AM_KEY_NONE);
+    // get the keyboard input
+    int keycode;
+    do {
+        AM_INPUT_KEYBRD_T ev = io_read(AM_INPUT_KEYBRD);
+        assert(ev.keycode < 256);
+        keycode = ev.keycode;
+        g_keyState[keycode] = ev.keydown;
+        if (ev.keydown && (keycode == AM_KEY_ESCAPE || keycode == AM_KEY_Q))
+            halt(0);
+    } while (keycode != AM_KEY_NONE);
 
-  // Toggle throttling
-  NoWaiting &= ~1;
+    // Toggle throttling
+    NoWaiting &= ~1;
 }
 
 /**
@@ -110,23 +110,23 @@ static void KeyboardCommands() {
  */
 void  // removed static for a call in lua-engine.cpp
 GetMouseData(uint32 (&d)[3]) {
-  return;
+    return;
 }
 
 /**
  * Tests to see if a specified button is currently pressed.
  */
 static int DTestButton(ButtConfig* bc) {
-  int x;
+    int x;
 
-  for (x = 0; x < (int)bc->NumC; x++) {
-    if (bc->ButtType[x] == BUTTC_KEYBOARD) {
-      if (g_keyState[bc->ButtonNum[x]]) {
-        return 1;
-      }
+    for (x = 0; x < (int)bc->NumC; x++) {
+        if (bc->ButtType[x] == BUTTC_KEYBOARD) {
+            if (g_keyState[bc->ButtonNum[x]]) {
+                return 1;
+            }
+        }
     }
-  }
-  return 0;
+    return 0;
 }
 
 #define MK(x) {{BUTTC_KEYBOARD}, {0}, {MKK(x)}, 1}
@@ -151,83 +151,83 @@ ButtConfig GamePadConfig[4][10] = {
  * Update the status of the gamepad input devices.
  */
 static void UpdateGamepad(void) {
-  static int rapid = 0;
-  uint32 JS = 0;
-  int x;
-  int wg;
+    static int rapid = 0;
+    uint32 JS = 0;
+    int x;
+    int wg;
 
-  rapid ^= 1;
+    rapid ^= 1;
 
-  // go through each of the four game pads
-  for (wg = 0; wg < 4; wg++) {
-    // a, b, select, start, up, down, left, right
-    for (x = 0; x < 8; x++) {
-      if (DTestButton(&GamePadConfig[wg][x])) {
-        JS |= (1 << x) << (wg << 3);
-      }
-    }
-
-    // rapid-fire a, rapid-fire b
-    if (rapid) {
-      for (x = 0; x < 2; x++) {
-        if (DTestButton(&GamePadConfig[wg][8 + x])) {
-          JS |= (1 << x) << (wg << 3);
+    // go through each of the four game pads
+    for (wg = 0; wg < 4; wg++) {
+        // a, b, select, start, up, down, left, right
+        for (x = 0; x < 8; x++) {
+            if (DTestButton(&GamePadConfig[wg][x])) {
+                JS |= (1 << x) << (wg << 3);
+            }
         }
-      }
-    }
-  }
 
-  JSreturn = JS;
+        // rapid-fire a, rapid-fire b
+        if (rapid) {
+            for (x = 0; x < 2; x++) {
+                if (DTestButton(&GamePadConfig[wg][8 + x])) {
+                    JS |= (1 << x) << (wg << 3);
+                }
+            }
+        }
+    }
+
+    JSreturn = JS;
 }
 
 /**
  * Update all of the input devices required for the active game.
  */
 void FCEUD_UpdateInput() {
-  int x;
-  int t = 0;
+    int x;
+    int t = 0;
 
-  KeyboardCommands();
+    KeyboardCommands();
 
-  for (x = 0; x < 2; x++) {
-    switch (CurInputType[x]) {
-      case SI_GAMEPAD:
-        t |= 1;
-        break;
+    for (x = 0; x < 2; x++) {
+        switch (CurInputType[x]) {
+            case SI_GAMEPAD:
+                t |= 1;
+                break;
+        }
     }
-  }
 
-  if (t & 1) {
-    UpdateGamepad();
-  }
+    if (t & 1) {
+        UpdateGamepad();
+    }
 }
 
 /**
  * Initialize the input device interface between the emulation and the driver.
  */
 void InitInputInterface() {
-  void* InputDPtr;
+    void* InputDPtr;
 
-  int x;
-  int attrib;
+    int x;
+    int attrib;
 
-  for (x = 0; x < 2; x++) {
+    for (x = 0; x < 2; x++) {
+        attrib = 0;
+        InputDPtr = 0;
+
+        switch (CurInputType[x]) {
+            case SI_GAMEPAD:
+                InputDPtr = &JSreturn;
+                break;
+        }
+        FCEUI_SetInput(x, (ESI)CurInputType[x], InputDPtr, attrib);
+    }
+
     attrib = 0;
     InputDPtr = 0;
 
-    switch (CurInputType[x]) {
-      case SI_GAMEPAD:
-        InputDPtr = &JSreturn;
-        break;
-    }
-    FCEUI_SetInput(x, (ESI)CurInputType[x], InputDPtr, attrib);
-  }
-
-  attrib = 0;
-  InputDPtr = 0;
-
-  FCEUI_SetInputFC((ESIFC)CurInputType[2], InputDPtr, attrib);
-  FCEUI_SetInputFourscore((eoptions & EO_FOURSCORE) != 0);
+    FCEUI_SetInputFC((ESIFC)CurInputType[2], InputDPtr, attrib);
+    FCEUI_SetInputFourscore((eoptions & EO_FOURSCORE) != 0);
 }
 
 /**
@@ -236,21 +236,21 @@ void InitInputInterface() {
  * future - soules.
  */
 void UpdateInput() {
-  for (unsigned int i = 0; i < 3; i++) {
-    UsrInputType[i] = (i < 2) ? (int)SI_GAMEPAD : (int)SIFC_NONE;
-  }
-
-  // gamepad 0 - 3
-  for (unsigned int i = 0; i < GAMEPAD_NUM_DEVICES; i++) {
-    int type = (i == 0 ? BUTTC_KEYBOARD : 0);
-
-    for (unsigned int j = 0; j < GAMEPAD_NUM_BUTTONS; j++) {
-      GamePadConfig[i][j].ButtType[0] = type;
-      GamePadConfig[i][j].DeviceNum[0] = 0;
-      GamePadConfig[i][j].ButtonNum[0] = DefaultGamePad[i][j];
-      GamePadConfig[i][j].NumC = 1;
+    for (unsigned int i = 0; i < 3; i++) {
+        UsrInputType[i] = (i < 2) ? (int)SI_GAMEPAD : (int)SIFC_NONE;
     }
-  }
+
+    // gamepad 0 - 3
+    for (unsigned int i = 0; i < GAMEPAD_NUM_DEVICES; i++) {
+        int type = (i == 0 ? BUTTC_KEYBOARD : 0);
+
+        for (unsigned int j = 0; j < GAMEPAD_NUM_BUTTONS; j++) {
+            GamePadConfig[i][j].ButtType[0] = type;
+            GamePadConfig[i][j].DeviceNum[0] = 0;
+            GamePadConfig[i][j].ButtonNum[0] = DefaultGamePad[i][j];
+            GamePadConfig[i][j].NumC = 1;
+        }
+    }
 }
 
 // Definitions from main.h:

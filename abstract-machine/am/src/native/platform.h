@@ -32,11 +32,11 @@ void __am_pmem_unmap(void* va);
 
 // per-cpu structure
 typedef struct {
-  void* vm_head;
-  uintptr_t ksp;
-  int cpuid;
-  Event ev;  // similar to cause register in mips/riscv
-  uint8_t sigstack[32768];
+    void* vm_head;
+    uintptr_t ksp;
+    int cpuid;
+    Event ev;  // similar to cause register in mips/riscv
+    uint8_t sigstack[32768];
 } __am_cpu_t;
 extern __am_cpu_t* __am_cpu_struct;
 #define thiscpu __am_cpu_struct

@@ -19,14 +19,14 @@
  */
 
 struct SFORMAT {
-  //a void* to the data or a void** to the data
-  void* v;
+    //a void* to the data or a void** to the data
+    void* v;
 
-  //size, plus flags
-  uint32 s;
+    //size, plus flags
+    uint32 s;
 
-  //a string description of the element
-  const char* desc;
+    //a string description of the element
+    const char* desc;
 };
 
 void ResetExState(void (*PreSave)(void), void (*PostSave)(void));

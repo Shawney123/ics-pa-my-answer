@@ -90,33 +90,33 @@ extern int dendy;
 //#include "driver.h"
 
 typedef struct FCEUS {
-  int PAL;
-  int NetworkPlay;
-  int SoundVolume;  //Master volume
-  int TriangleVolume;
-  int Square1Volume;
-  int Square2Volume;
-  int NoiseVolume;
-  int PCMVolume;
-  bool GameGenie;
+    int PAL;
+    int NetworkPlay;
+    int SoundVolume;  //Master volume
+    int TriangleVolume;
+    int Square1Volume;
+    int Square2Volume;
+    int NoiseVolume;
+    int PCMVolume;
+    bool GameGenie;
 
-  //the currently selected first and last rendered scanlines.
-  int FirstSLine;
-  int LastSLine;
+    //the currently selected first and last rendered scanlines.
+    int FirstSLine;
+    int LastSLine;
 
-  //the number of scanlines in the currently selected configuration
-  int TotalScanlines() { return LastSLine - FirstSLine + 1; }
+    //the number of scanlines in the currently selected configuration
+    int TotalScanlines() { return LastSLine - FirstSLine + 1; }
 
-  //Driver-supplied user-selected first and last rendered scanlines.
-  //Usr*SLine[0] is for NTSC, Usr*SLine[1] is for PAL.
-  int UsrFirstSLine[2];
-  int UsrLastSLine[2];
+    //Driver-supplied user-selected first and last rendered scanlines.
+    //Usr*SLine[0] is for NTSC, Usr*SLine[1] is for PAL.
+    int UsrFirstSLine[2];
+    int UsrLastSLine[2];
 
-  //this variable isn't used at all, snap is always name-based
-  //bool SnapName;
-  uint32 SndRate;
-  int soundq;
-  int lowpass;
+    //this variable isn't used at all, snap is always name-based
+    //bool SnapName;
+    uint32 SndRate;
+    int soundq;
+    int lowpass;
 } FCEUS;
 
 int FCEU_TextScanlineOffset(int y);

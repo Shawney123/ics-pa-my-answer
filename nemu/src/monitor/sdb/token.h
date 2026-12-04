@@ -18,16 +18,16 @@
 #include <common.h>
 
 enum {
-  TK_NOTYPE = 256,
-  TK_EQ,
+    TK_NOTYPE = 256,
+    TK_EQ,
 
-  /* TODO: Add more token types */
+    /* TODO: Add more token types */
 
 };
 
 typedef struct token {
-  int type;
-  char str[32];
+    int type;
+    char str[32];
 } Token;
 
 /* TODO[pa1.expr]: bound both token count and token length before writing. */

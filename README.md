@@ -125,7 +125,8 @@ LoongArch32r 客户机 ABI 不受 LLVM 支持，使用 `./lab clangd --host-only
 
 ## 代码格式
 
-C/C++ 代码通过根目录 `.clang-format` 使用 Google 风格，保留现有头文件包含顺序和注释换行。
+C/C++ 代码通过根目录 `.clang-format` 使用 Google 风格，缩进和 Tab 显示宽度均为 4，使用空格缩进，
+保留现有头文件包含顺序和注释换行。
 部分上游头文件依赖包含顺序，因此关闭自动排序。安装 `clang-format` 后执行：
 
 ```bash
@@ -135,7 +136,9 @@ make format-check  # 只检查格式，适合提交前运行
 
 本次使用 clang-format 23.1.5；请使用支持 `.clang-format-ignore` 的版本。
 第三方 Kconfig 工具、libgcc 和 MMC 头文件、内嵌 ROM 数据和生成文件保持原格式。汇编文件不参与格式化。
-VS Code 中 C/C++ 的格式化由 clangd 读取同一份配置。
+VS Code 中 C/C++ 的格式化由 clangd 读取同一份配置，关闭自动检测缩进以固定为 4 格。
+`.clangd` 中的 `Documentation.CommentFormat: Markdown` 让悬停和补全说明按 Markdown 解析，
+支持加粗、行内代码和列表等写法；修改后可执行 VS Code 的 `clangd: Restart language server`。
 
 ## 保存实验进度
 

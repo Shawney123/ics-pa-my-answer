@@ -26,22 +26,22 @@
  */
 
 typedef struct {
-  struct {
-    uint32_t _32;
-    uint16_t _16;
-    uint8_t _8[2];
-  } gpr[8];
+    struct {
+        uint32_t _32;
+        uint16_t _16;
+        uint8_t _8[2];
+    } gpr[8];
 
-  /* Do NOT change the order of the GPRs' definitions. */
-  uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+    /* Do NOT change the order of the GPRs' definitions. */
+    uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
 
-  vaddr_t pc;
+    vaddr_t pc;
 } x86_CPU_state;
 
 // decode
 typedef struct {
-  uint8_t inst[16];
-  uint8_t* p_inst;
+    uint8_t inst[16];
+    uint8_t* p_inst;
 } x86_ISADecodeInfo;
 
 enum { R_EAX, R_ECX, R_EDX, R_EBX, R_ESP, R_EBP, R_ESI, R_EDI };

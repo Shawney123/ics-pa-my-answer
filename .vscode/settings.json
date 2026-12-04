@@ -4,7 +4,8 @@
     "--background-index",
     "--completion-style=detailed",
     "--header-insertion=never",
-    "--query-driver=/usr/bin/gcc,/usr/bin/g++"
+    "--query-driver=/usr/bin/gcc,/usr/bin/g++",
+    "--enable-config"
   ],
   "clangd.checkUpdates": false,
   "C_Cpp.intelliSenseEngine": "disabled",
@@ -14,10 +15,18 @@
     ".clang-format": "yaml"
   },
   "[c]": {
-    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false
   },
   "[cpp]": {
-    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false
   },
-  "makefile.configureOnOpen": false
+  "makefile.configureOnOpen": false,
+  "editor.tabSize": 4,
+  "editor.detectIndentation": false
 }

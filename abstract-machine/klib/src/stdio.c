@@ -8,17 +8,17 @@
 int printf(const char* fmt, ...) { panic("Not implemented"); }
 
 int vsprintf(char* out, const char* fmt, va_list ap) {
-  panic("Not implemented");
+    panic("Not implemented");
 }
 
 int sprintf(char* out, const char* fmt, ...) { panic("Not implemented"); }
 
 int snprintf(char* out, size_t n, const char* fmt, ...) {
-  panic("Not implemented");
+    panic("Not implemented");
 }
 
 int vsnprintf(char* out, size_t n, const char* fmt, va_list ap) {
-  panic("Not implemented");
+    panic("Not implemented");
 }
 
 #endif

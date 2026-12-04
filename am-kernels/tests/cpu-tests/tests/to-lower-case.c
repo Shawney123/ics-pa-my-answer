@@ -14,10 +14,10 @@ volatile char ans[] = {
     120, 121, 122, 123, 124, 125, 126, 127};
 
 int main() {
-  int i;
-  for (i = 0; i < 128; i++) {
-    check(to_lower_case(i) == ans[i]);
-  }
+    int i;
+    for (i = 0; i < 128; i++) {
+        check(to_lower_case(i) == ans[i]);
+    }
 
-  return 0;
+    return 0;
 }

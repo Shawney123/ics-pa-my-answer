@@ -440,11 +440,11 @@ static const int circle[60][3] = {
     {59, 6, 111},  {60, 7, 46},  {60, 8, 46},  {61, 9, 46},  {61, 10, 46}};
 
 static void draw_point(int x, int y, int c) {
-  int xx = x - 16;
+    int xx = x - 16;
 #ifdef HAS_GUI
-  xx /= 2;
+    xx /= 2;
 #endif
-  print_char(c, y, xx);
+    print_char(c, y, xx);
 }
 
 //void draw_text(int x, int y, char *string) {
@@ -452,38 +452,39 @@ static void draw_point(int x, int y, int c) {
 //}
 
 static void draw_circle(void) {
-  int n;
-  for (n = 0; n < 60; n++) draw_point(circle[n][0], circle[n][1], circle[n][2]);
+    int n;
+    for (n = 0; n < 60; n++)
+        draw_point(circle[n][0], circle[n][1], circle[n][2]);
 }
 
 static void draw_hour(int n) {
-  int m;
-  for (m = 0; m < 6; m++) draw_point(hour[n][m][0], hour[n][m][1], 'h');
+    int m;
+    for (m = 0; m < 6; m++) draw_point(hour[n][m][0], hour[n][m][1], 'h');
 }
 
 static void draw_minute(int n) {
-  int m;
-  for (m = 0; m < 8; m++) draw_point(minute[n][m][0], minute[n][m][1], 'M');
+    int m;
+    for (m = 0; m < 8; m++) draw_point(minute[n][m][0], minute[n][m][1], 'M');
 }
 
 static void draw_seconds(int n) {
-  int m;
-  for (m = 0; m < 8; m++) draw_point(minute[n][m][0], minute[n][m][1], '.');
+    int m;
+    for (m = 0; m < 8; m++) draw_point(minute[n][m][0], minute[n][m][1], '.');
 }
 
 void aclock(void) {
-  while (1) {
-    AM_TIMER_RTC_T rtc = io_read(AM_TIMER_RTC);
-    screen_clear();
-    draw_circle();
-    draw_hour(((rtc.hour > 12 ? rtc.hour - 12 : rtc.hour) * 5) +
-              (rtc.minute / 10));
-    draw_minute(rtc.minute);
-    draw_seconds(rtc.second);
-    screen_refresh();
-    //draw_text(35, 6, ".:ACLOCK:.");
-    //rt_sprintf(digital_time, "[%02d:%02d:%02d]", ltime->tm_hour, ltime->tm_min, ltime->tm_sec);
-    //draw_text(35, 19, digital_time);
-    usleep(1000000);
-  }
+    while (1) {
+        AM_TIMER_RTC_T rtc = io_read(AM_TIMER_RTC);
+        screen_clear();
+        draw_circle();
+        draw_hour(((rtc.hour > 12 ? rtc.hour - 12 : rtc.hour) * 5) +
+                  (rtc.minute / 10));
+        draw_minute(rtc.minute);
+        draw_seconds(rtc.second);
+        screen_refresh();
+        //draw_text(35, 6, ".:ACLOCK:.");
+        //rt_sprintf(digital_time, "[%02d:%02d:%02d]", ltime->tm_hour, ltime->tm_min, ltime->tm_sec);
+        //draw_text(35, 19, digital_time);
+        usleep(1000000);
+    }
 }

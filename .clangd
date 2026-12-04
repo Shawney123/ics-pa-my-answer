@@ -4,6 +4,8 @@ CompileFlags:
   # Keep warnings visible without promoting Clang-only warnings to editor errors.
   # GCC-only tuning options are irrelevant to clangd's semantic analysis.
   Remove: [-Werror, --param=*, -mstringop-strategy=*, -mno-inline-all-stringops]
+Documentation:
+  CommentFormat: Markdown
 ---
 # Native AM has int main(const char *args), its own freestanding entry point.
 If:

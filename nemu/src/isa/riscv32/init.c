@@ -29,11 +29,11 @@ static const uint32_t img[] = {
 };
 
 static void restart() {
-  /* Set the initial program counter. */
-  cpu.pc = RESET_VECTOR;
+    /* Set the initial program counter. */
+    cpu.pc = RESET_VECTOR;
 
-  /* The zero register is always 0. */
-  cpu.gpr[0] = 0;
+    /* The zero register is always 0. */
+    cpu.gpr[0] = 0;
 }
 
 /*
@@ -42,10 +42,10 @@ static void restart() {
 
 */
 void init_isa() {
-  /* Load built-in image. */
-  // 内存也在 nemu/src/memory/paddr.c:24
-  memcpy(guest_to_host(RESET_VECTOR), img, sizeof(img));
+    /* Load built-in image. */
+    // 内存也在 nemu/src/memory/paddr.c:24
+    memcpy(guest_to_host(RESET_VECTOR), img, sizeof(img));
 
-  /* Initialize this virtual computer system. */
-  restart();
+    /* Initialize this virtual computer system. */
+    restart();
 }

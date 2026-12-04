@@ -25,35 +25,35 @@ static uint8 preg, mirr;
 static SFORMAT StateRegs[] = {{&preg, 1, "PREG"}, {&mirr, 1, "MIRR"}, {0}};
 
 static void Sync(void) {
-  setprg16(0x8000, preg);
-  setprg16(0xC000, ~0);
-  setchr8(0);
-  if (mirr) setmirror(mirr);
+    setprg16(0x8000, preg);
+    setprg16(0xC000, ~0);
+    setchr8(0);
+    if (mirr) setmirror(mirr);
 }
 
 static DECLFW(M71Write) {
-  if ((A & 0xF000) == 0x9000)
-    mirr =
-        MI_0 +
-        ((V >> 4) &
-         1);  // 2-in-1, some carts are normal hardwire V/H mirror, some uses mapper selectable 0/1 mirror
-  else
-    preg = V;
-  Sync();
+    if ((A & 0xF000) == 0x9000)
+        mirr =
+            MI_0 +
+            ((V >> 4) &
+             1);  // 2-in-1, some carts are normal hardwire V/H mirror, some uses mapper selectable 0/1 mirror
+    else
+        preg = V;
+    Sync();
 }
 
 static void M71Power(void) {
-  mirr = 0;
-  Sync();
-  SetReadHandler(0x8000, 0xFFFF, CartBR);
-  SetWriteHandler(0x8000, 0xFFFF, M71Write);
+    mirr = 0;
+    Sync();
+    SetReadHandler(0x8000, 0xFFFF, CartBR);
+    SetWriteHandler(0x8000, 0xFFFF, M71Write);
 }
 
 static void StateRestore(int version) { Sync(); }
 
 void Mapper71_Init(CartInfo* info) {
-  info->Power = M71Power;
-  GameStateRestore = StateRestore;
+    info->Power = M71Power;
+    GameStateRestore = StateRestore;
 
-  AddExState(&StateRegs, ~0, 0, 0);
+    AddExState(&StateRegs, ~0, 0, 0);
 }

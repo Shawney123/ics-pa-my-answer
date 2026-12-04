@@ -6,7 +6,7 @@
 #include <klib-macros.h>
 
 __attribute__((noinline)) void check(bool cond) {
-  if (!cond) halt(1);
+    if (!cond) halt(1);
 }
 
 #endif

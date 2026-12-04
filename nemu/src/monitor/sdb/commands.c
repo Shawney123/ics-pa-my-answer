@@ -23,9 +23,9 @@
 #include "sdb.h"
 
 static int pending(const char* stage, const char* command) {
-  printf("LAB_TODO[%s]: implement '%s' in src/monitor/sdb/commands.c\n", stage,
-         command);
-  return 0;
+    printf("LAB_TODO[%s]: implement '%s' in src/monitor/sdb/commands.c\n",
+           stage, command);
+    return 0;
 }
 
 int cmd_si(char* args) { return pending("pa1.debugger", "si"); }

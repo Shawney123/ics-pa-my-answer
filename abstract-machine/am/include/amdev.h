@@ -4,10 +4,10 @@
 // **MAY SUBJECT TO CHANGE IN THE FUTURE**
 
 #define AM_DEVREG(id, reg, perm, ...) \
-  enum { AM_##reg = (id) };           \
-  typedef struct {                    \
-    __VA_ARGS__;                      \
-  } AM_##reg##_T;
+    enum { AM_##reg = (id) };         \
+    typedef struct {                  \
+        __VA_ARGS__;                  \
+    } AM_##reg##_T;
 
 AM_DEVREG(1, UART_CONFIG, RD, bool present);
 AM_DEVREG(2, UART_TX, WR, char data);
@@ -61,17 +61,17 @@ enum { AM_KEY_NONE = 0, AM_KEYS(AM_KEY_NAMES) };
 typedef uint32_t gpuptr_t;
 
 struct gpu_texturedesc {
-  uint16_t w, h;
-  gpuptr_t pixels;
+    uint16_t w, h;
+    gpuptr_t pixels;
 } __attribute__((packed));
 
 struct gpu_canvas {
-  uint16_t type, w, h, x1, y1, w1, h1;
-  gpuptr_t sibling;
-  union {
-    gpuptr_t child;
-    struct gpu_texturedesc texture;
-  };
+    uint16_t type, w, h, x1, y1, w1, h1;
+    gpuptr_t sibling;
+    union {
+        gpuptr_t child;
+        struct gpu_texturedesc texture;
+    };
 } __attribute__((packed));
 
 #endif

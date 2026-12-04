@@ -32,69 +32,69 @@ static SFORMAT StateRegs[] = {{&IRQa, 1, "IRQA"},
                               {0}};
 
 static void Sync(void) {
-  setprg8(0x8000, prgreg[0]);
-  setprg8(0xa000, prgreg[1]);
-  setprg8(0xc000, prgreg[2]);
-  setprg8(0xe000, prgreg[3]);
-  int i;
-  for (i = 0; i < 8; i++) setchr1(i << 10, chrreg[i]);
-  setmirror(mirror ^ 1);
+    setprg8(0x8000, prgreg[0]);
+    setprg8(0xa000, prgreg[1]);
+    setprg8(0xc000, prgreg[2]);
+    setprg8(0xe000, prgreg[3]);
+    int i;
+    for (i = 0; i < 8; i++) setchr1(i << 10, chrreg[i]);
+    setmirror(mirror ^ 1);
 }
 
 static DECLFW(M117Write) {
-  if (A < 0x8004) {
-    prgreg[A & 3] = V;
-    Sync();
-  } else if ((A >= 0xA000) && (A <= 0xA007)) {
-    chrreg[A & 7] = V;
-    Sync();
-  } else
-    switch (A) {
-      case 0xc001:
-        IRQLatch = V;
-        break;
-      case 0xc003:
-        IRQCount = IRQLatch;
-        IRQa |= 2;
-        break;
-      case 0xe000:
-        IRQa &= ~1;
-        IRQa |= V & 1;
-        X6502_IRQEnd(FCEU_IQEXT);
-        break;
-      case 0xc002:
-        X6502_IRQEnd(FCEU_IQEXT);
-        break;
-      case 0xd000:
-        mirror = V & 1;
-    }
+    if (A < 0x8004) {
+        prgreg[A & 3] = V;
+        Sync();
+    } else if ((A >= 0xA000) && (A <= 0xA007)) {
+        chrreg[A & 7] = V;
+        Sync();
+    } else
+        switch (A) {
+            case 0xc001:
+                IRQLatch = V;
+                break;
+            case 0xc003:
+                IRQCount = IRQLatch;
+                IRQa |= 2;
+                break;
+            case 0xe000:
+                IRQa &= ~1;
+                IRQa |= V & 1;
+                X6502_IRQEnd(FCEU_IQEXT);
+                break;
+            case 0xc002:
+                X6502_IRQEnd(FCEU_IQEXT);
+                break;
+            case 0xd000:
+                mirror = V & 1;
+        }
 }
 
 static void M117Power(void) {
-  prgreg[0] = ~3;
-  prgreg[1] = ~2;
-  prgreg[2] = ~1;
-  prgreg[3] = ~0;
-  Sync();
-  SetReadHandler(0x8000, 0xFFFF, CartBR);
-  SetWriteHandler(0x8000, 0xFFFF, M117Write);
+    prgreg[0] = ~3;
+    prgreg[1] = ~2;
+    prgreg[2] = ~1;
+    prgreg[3] = ~0;
+    Sync();
+    SetReadHandler(0x8000, 0xFFFF, CartBR);
+    SetWriteHandler(0x8000, 0xFFFF, M117Write);
 }
 
 static void M117IRQHook(void) {
-  if (IRQa == 3 && IRQCount) {
-    IRQCount--;
-    if (!IRQCount) {
-      IRQa &= 1;
-      X6502_IRQBegin(FCEU_IQEXT);
+    if (IRQa == 3 && IRQCount) {
+        IRQCount--;
+        if (!IRQCount) {
+            IRQa &= 1;
+            X6502_IRQBegin(FCEU_IQEXT);
+        }
     }
-  }
 }
 
 static void StateRestore(int version) { Sync(); }
 
 void Mapper117_Init(CartInfo* info) {
-  info->Power = M117Power;
-  GameHBIRQHook = M117IRQHook;
-  GameStateRestore = StateRestore;
-  AddExState(&StateRegs, ~0, 0, 0);
+    info->Power = M117Power;
+    GameHBIRQHook = M117IRQHook;
+    GameStateRestore = StateRestore;
+    AddExState(&StateRegs, ~0, 0, 0);
 }

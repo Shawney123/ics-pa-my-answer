@@ -8,12 +8,12 @@
 #include <ucontext.h>
 
 struct Context {
-  uintptr_t ksp;
-  void* vm_head;
-  ucontext_t uc;
+    uintptr_t ksp;
+    void* vm_head;
+    ucontext_t uc;
 #ifdef __x86_64__
-  // skip the red zone of the stack frame, see the amd64 ABI manual for details
-  uint8_t redzone[128];
+    // skip the red zone of the stack frame, see the amd64 ABI manual for details
+    uint8_t redzone[128];
 #endif
 };
 

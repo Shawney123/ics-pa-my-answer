@@ -49,32 +49,32 @@ static uint8 lut[256] = {
 static void M208PW(uint32 A, uint8 V) { setprg32(0x8000, EXPREGS[5]); }
 
 static DECLFW(M208Write) {
-  EXPREGS[5] = (V & 0x1) | ((V >> 3) & 0x2);
-  FixMMC3PRG(MMC3_cmd);
+    EXPREGS[5] = (V & 0x1) | ((V >> 3) & 0x2);
+    FixMMC3PRG(MMC3_cmd);
 }
 
 static DECLFW(M208ProtWrite) {
-  if (A <= 0x57FF)
-    EXPREGS[4] = V;
-  else
-    EXPREGS[(A & 0x03)] = V ^ lut[EXPREGS[4]];
+    if (A <= 0x57FF)
+        EXPREGS[4] = V;
+    else
+        EXPREGS[(A & 0x03)] = V ^ lut[EXPREGS[4]];
 }
 
 static DECLFR(M208ProtRead) { return (EXPREGS[(A & 0x3)]); }
 
 static void M208Power(void) {
-  EXPREGS[5] = 3;
-  GenMMC3Power();
-  SetWriteHandler(0x4800, 0x4fff, M208Write);
-  SetWriteHandler(0x6800, 0x6fff, M208Write);
-  SetWriteHandler(0x5000, 0x5fff, M208ProtWrite);
-  SetReadHandler(0x5800, 0x5fff, M208ProtRead);
-  SetReadHandler(0x8000, 0xffff, CartBR);
+    EXPREGS[5] = 3;
+    GenMMC3Power();
+    SetWriteHandler(0x4800, 0x4fff, M208Write);
+    SetWriteHandler(0x6800, 0x6fff, M208Write);
+    SetWriteHandler(0x5000, 0x5fff, M208ProtWrite);
+    SetReadHandler(0x5800, 0x5fff, M208ProtRead);
+    SetReadHandler(0x8000, 0xffff, CartBR);
 }
 
 void Mapper208_Init(CartInfo* info) {
-  GenMMC3_Init(info, 128, 256, 0, 0);
-  pwrap = M208PW;
-  info->Power = M208Power;
-  AddExState(EXPREGS, 6, 0, "EXPR");
+    GenMMC3_Init(info, 128, 256, 0, 0);
+    pwrap = M208PW;
+    info->Power = M208Power;
+    AddExState(EXPREGS, 6, 0, "EXPR");
 }

@@ -1,4 +1,7 @@
 BasedOnStyle: Google
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
 # These projects have headers that depend on the existing include order.
 SortIncludes: Never
 # Preserve existing documentation, license notices and commented-out examples.

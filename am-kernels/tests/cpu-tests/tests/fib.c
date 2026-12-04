@@ -9,13 +9,13 @@ int ans[] = {1,        1,        2,        3,        5,        8,       13,
              14930352, 24157817, 39088169, 63245986, 102334155};
 
 int main() {
-  int i;
-  for (i = 2; i < 40; i++) {
-    fib[i] = fib[i - 1] + fib[i - 2];
-    check(fib[i] == ans[i]);
-  }
+    int i;
+    for (i = 2; i < 40; i++) {
+        fib[i] = fib[i - 1] + fib[i - 2];
+        check(fib[i] == ans[i]);
+    }
 
-  check(i == 40);
+    check(i == 40);
 
-  return 0;
+    return 0;
 }

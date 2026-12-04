@@ -20,18 +20,18 @@
 
 static int cmd_help(char* args);
 static int cmd_continue(char* args) {
-  cpu_exec((uint64_t)-1);
-  return 0;
+    cpu_exec((uint64_t)-1);
+    return 0;
 }
 static int cmd_quit(char* args) {
-  nemu_state.state = NEMU_QUIT;
-  return -1;
+    nemu_state.state = NEMU_QUIT;
+    return -1;
 }
 
 typedef struct {
-  const char* name;
-  const char* description;
-  int (*handler)(char* args);
+    const char* name;
+    const char* description;
+    int (*handler)(char* args);
 } Command;
 
 static const Command commands[] = {
@@ -47,14 +47,14 @@ static const Command commands[] = {
 };
 
 static int cmd_help(char* args) {
-  for (size_t i = 0; i < ARRLEN(commands); i++) {
-    if (args == NULL || strcmp(args, commands[i].name) == 0) {
-      printf("%s - %s\n", commands[i].name, commands[i].description);
-      if (args != NULL) return 0;
+    for (size_t i = 0; i < ARRLEN(commands); i++) {
+        if (args == NULL || strcmp(args, commands[i].name) == 0) {
+            printf("%s - %s\n", commands[i].name, commands[i].description);
+            if (args != NULL) return 0;
+        }
     }
-  }
-  if (args != NULL) printf("Unknown command '%s'\n", args);
-  return 0;
+    if (args != NULL) printf("Unknown command '%s'\n", args);
+    return 0;
 }
 
 /* Mutates line, borrows args only for this call; no strtok global state. */
@@ -63,20 +63,21 @@ static int cmd_help(char* args) {
   在 nemu/src/monitor/sdb/sdb.c:27 被调用
 */
 int sdb_dispatch(char* line) {
-  char* cmd = line;
-  while (isspace((unsigned char)*cmd)) cmd++;
-  if (!*cmd) return 0;
-  char* args = cmd;
-  while (*args && !isspace((unsigned char)*args)) args++;
-  if (*args) *args++ = '\0';
-  while (isspace((unsigned char)*args)) args++;
-  char* end = args + strlen(args);
-  while (end > args && isspace((unsigned char)end[-1])) *--end = '\0';
-  if (!*args) args = NULL;
+    char* cmd = line;
+    while (isspace((unsigned char)*cmd)) cmd++;
+    if (!*cmd) return 0;
+    char* args = cmd;
+    while (*args && !isspace((unsigned char)*args)) args++;
+    if (*args) *args++ = '\0';
+    while (isspace((unsigned char)*args)) args++;
+    char* end = args + strlen(args);
+    while (end > args && isspace((unsigned char)end[-1])) *--end = '\0';
+    if (!*args) args = NULL;
 
-  for (size_t i = 0; i < ARRLEN(commands); i++) {
-    if (strcmp(cmd, commands[i].name) == 0) return commands[i].handler(args);
-  }
-  printf("Unknown command '%s'\n", cmd);
-  return 0;
+    for (size_t i = 0; i < ARRLEN(commands); i++) {
+        if (strcmp(cmd, commands[i].name) == 0)
+            return commands[i].handler(args);
+    }
+    printf("Unknown command '%s'\n", cmd);
+    return 0;
 }

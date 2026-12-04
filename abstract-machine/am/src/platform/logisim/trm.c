@@ -11,6 +11,6 @@ void putch(char ch) { outb(0x10000000, ch); }
 __attribute__((noinline)) void halt(int code) { while (1); }
 
 void _trm_init() {
-  int ret = main("");
-  halt(ret);
+    int ret = main("");
+    halt(ret);
 }

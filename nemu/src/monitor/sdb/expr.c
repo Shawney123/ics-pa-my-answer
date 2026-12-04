@@ -21,9 +21,9 @@
 #include "token.h"
 
 word_t expr(char* e, bool* success) {
-  /* Never report success until the entire expression has been validated. */
-  *success = false;
-  if (e == NULL || !make_token(e)) return 0;
-  TODO();
-  return 0;
+    /* Never report success until the entire expression has been validated. */
+    *success = false;
+    if (e == NULL || !make_token(e)) return 0;
+    TODO();
+    return 0;
 }

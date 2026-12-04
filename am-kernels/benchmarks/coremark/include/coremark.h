@@ -89,13 +89,13 @@ ee_s32 parseval(char* valstring);
 
 /* list data structures */
 typedef struct list_data_s {
-  ee_s16 data16;
-  ee_s16 idx;
+    ee_s16 data16;
+    ee_s16 idx;
 } list_data;
 
 typedef struct list_head_s {
-  struct list_head_s* next;
-  struct list_data_s* info;
+    struct list_head_s* next;
+    struct list_data_s* info;
 } list_head;
 
 /*matrix benchmark related stuff */
@@ -109,46 +109,46 @@ typedef ee_f32 MATRES;
 #endif
 
 typedef struct MAT_PARAMS_S {
-  int N;
-  MATDAT* A;
-  MATDAT* B;
-  MATRES* C;
+    int N;
+    MATDAT* A;
+    MATDAT* B;
+    MATRES* C;
 } mat_params;
 
 /* state machine related stuff */
 /* List of all the possible states for the FSM */
 typedef enum CORE_STATE {
-  CORE_START = 0,
-  CORE_INVALID,
-  CORE_S1,
-  CORE_S2,
-  CORE_INT,
-  CORE_FLOAT,
-  CORE_EXPONENT,
-  CORE_SCIENTIFIC,
-  NUM_CORE_STATES
+    CORE_START = 0,
+    CORE_INVALID,
+    CORE_S1,
+    CORE_S2,
+    CORE_INT,
+    CORE_FLOAT,
+    CORE_EXPONENT,
+    CORE_SCIENTIFIC,
+    NUM_CORE_STATES
 } core_state_e;
 
 /* Helper structure to hold results */
 typedef struct RESULTS_S {
-  /* inputs */
-  ee_s16 seed1;      /* Initializing seed */
-  ee_s16 seed2;      /* Initializing seed */
-  ee_s16 seed3;      /* Initializing seed */
-  void* memblock[4]; /* Pointer to safe memory location */
-  ee_u32 size;       /* Size of the data */
-  ee_u32 iterations; /* Number of iterations to execute */
-  ee_u32 execs;      /* Bitmask of operations to execute */
-  struct list_head_s* list;
-  mat_params mat;
-  /* outputs */
-  ee_u16 crc;
-  ee_u16 crclist;
-  ee_u16 crcmatrix;
-  ee_u16 crcstate;
-  ee_s16 err;
-  /* ultithread specific */
-  core_portable port;
+    /* inputs */
+    ee_s16 seed1;      /* Initializing seed */
+    ee_s16 seed2;      /* Initializing seed */
+    ee_s16 seed3;      /* Initializing seed */
+    void* memblock[4]; /* Pointer to safe memory location */
+    ee_u32 size;       /* Size of the data */
+    ee_u32 iterations; /* Number of iterations to execute */
+    ee_u32 execs;      /* Bitmask of operations to execute */
+    struct list_head_s* list;
+    mat_params mat;
+    /* outputs */
+    ee_u16 crc;
+    ee_u16 crclist;
+    ee_u16 crcmatrix;
+    ee_u16 crcstate;
+    ee_s16 err;
+    /* ultithread specific */
+    core_portable port;
 } core_results;
 
 /* Multicore execution handling */

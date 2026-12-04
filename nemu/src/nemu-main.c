@@ -21,17 +21,17 @@ void engine_start();
 int is_exit_status_bad();
 
 int main(int argc, char* argv[]) {
-  /* Initialize the monitor. */
+    /* Initialize the monitor. */
 #ifdef CONFIG_TARGET_AM
-  am_init_monitor();
+    am_init_monitor();
 #else
-  init_monitor(argc, argv);
+    init_monitor(argc, argv);
 #endif
 
-  /* Start engine. */
-  // note monitor的初始化结束后，代码会进入简易调试器(Simple
-  // Debugger)的主循环sdb_mainloop()
-  engine_start();
+    /* Start engine. */
+    // note monitor的初始化结束后，代码会进入简易调试器(Simple
+    // Debugger)的主循环sdb_mainloop()
+    engine_start();
 
-  return is_exit_status_bad();
+    return is_exit_status_bad();
 }

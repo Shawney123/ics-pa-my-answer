@@ -35,81 +35,81 @@ static SFORMAT StateRegs[] = {{&large_bank, 1, "LB"},
                               {0}};
 
 static void Sync(void) {
-  switch (bank_mode) {
-    case 0x00:
-    case 0x10:
-      setprg16(0x8000, large_bank | prg_bank);
-      setprg16(0xC000, large_bank | 7);
-      break;
-    case 0x20:
-      setprg32(0x8000, (large_bank | prg_bank) >> 1);
-      break;
-    case 0x30:
-      setprg16(0x8000, large_bank | prg_bank);
-      setprg16(0xC000, large_bank | prg_bank);
-      break;
-  }
-  setmirror(mirroring);
-  if (!is_large_banks) setchr8(chr_bank);
+    switch (bank_mode) {
+        case 0x00:
+        case 0x10:
+            setprg16(0x8000, large_bank | prg_bank);
+            setprg16(0xC000, large_bank | 7);
+            break;
+        case 0x20:
+            setprg32(0x8000, (large_bank | prg_bank) >> 1);
+            break;
+        case 0x30:
+            setprg16(0x8000, large_bank | prg_bank);
+            setprg16(0xC000, large_bank | prg_bank);
+            break;
+    }
+    setmirror(mirroring);
+    if (!is_large_banks) setchr8(chr_bank);
 }
 
 static DECLFR(BMC70in1Read) {
-  if (bank_mode == 0x10)
-    //	if(is_large_banks)
-    return CartBR((A & 0xFFF0) | hw_switch);
-  //	else
-  //		return CartBR((A&0xFFF0)|hw_switch);
-  else
-    return CartBR(A);
+    if (bank_mode == 0x10)
+        //	if(is_large_banks)
+        return CartBR((A & 0xFFF0) | hw_switch);
+    //	else
+    //		return CartBR((A&0xFFF0)|hw_switch);
+    else
+        return CartBR(A);
 }
 
 static DECLFW(BMC70in1Write) {
-  if (A & 0x4000) {
-    bank_mode = A & 0x30;
-    prg_bank = A & 7;
-  } else {
-    mirroring = ((A & 0x20) >> 5) ^ 1;
-    if (is_large_banks)
-      large_bank = (A & 3) << 3;
-    else
-      chr_bank = A & 7;
-  }
-  Sync();
+    if (A & 0x4000) {
+        bank_mode = A & 0x30;
+        prg_bank = A & 7;
+    } else {
+        mirroring = ((A & 0x20) >> 5) ^ 1;
+        if (is_large_banks)
+            large_bank = (A & 3) << 3;
+        else
+            chr_bank = A & 7;
+    }
+    Sync();
 }
 
 static void BMC70in1Reset(void) {
-  bank_mode = 0;
-  large_bank = 0;
-  Sync();
-  hw_switch++;
-  hw_switch &= 0xf;
+    bank_mode = 0;
+    large_bank = 0;
+    Sync();
+    hw_switch++;
+    hw_switch &= 0xf;
 }
 
 static void BMC70in1Power(void) {
-  setchr8(0);
-  bank_mode = 0;
-  large_bank = 0;
-  Sync();
-  SetReadHandler(0x8000, 0xFFFF, BMC70in1Read);
-  SetWriteHandler(0x8000, 0xffff, BMC70in1Write);
+    setchr8(0);
+    bank_mode = 0;
+    large_bank = 0;
+    Sync();
+    SetReadHandler(0x8000, 0xFFFF, BMC70in1Read);
+    SetWriteHandler(0x8000, 0xffff, BMC70in1Write);
 }
 
 static void StateRestore(int version) { Sync(); }
 
 void BMC70in1_Init(CartInfo* info) {
-  is_large_banks = 0;
-  hw_switch = 0xd;
-  info->Power = BMC70in1Power;
-  info->Reset = BMC70in1Reset;
-  GameStateRestore = StateRestore;
-  AddExState(&StateRegs, ~0, 0, 0);
+    is_large_banks = 0;
+    hw_switch = 0xd;
+    info->Power = BMC70in1Power;
+    info->Reset = BMC70in1Reset;
+    GameStateRestore = StateRestore;
+    AddExState(&StateRegs, ~0, 0, 0);
 }
 
 void BMC70in1B_Init(CartInfo* info) {
-  is_large_banks = 1;
-  hw_switch = 0x6;
-  info->Power = BMC70in1Power;
-  info->Reset = BMC70in1Reset;
-  GameStateRestore = StateRestore;
-  AddExState(&StateRegs, ~0, 0, 0);
+    is_large_banks = 1;
+    hw_switch = 0x6;
+    info->Power = BMC70in1Power;
+    info->Reset = BMC70in1Reset;
+    GameStateRestore = StateRestore;
+    AddExState(&StateRegs, ~0, 0, 0);
 }

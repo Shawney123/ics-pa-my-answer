@@ -86,7 +86,7 @@ typedef unsigned __int64 uint64;
 					   and global in MSVC.  Bummer.
 					*/
 #define PSS_STYLE \
-  2 /* Does MSVC compile for anything
+    2 /* Does MSVC compile for anything
 					   other than Windows/DOS targets?
 					*/
 
@@ -122,10 +122,10 @@ typedef void (*writefunc)(uint32 A, uint8 V);
 typedef uint8 (*readfunc)(uint32 A);
 
 #ifndef CTASSERT
-#define CTASSERT(x)       \
-  struct __assert##y {    \
-    char a[(x) ? 1 : -1]; \
-  };
+#define CTASSERT(x)           \
+    struct __assert##y {      \
+        char a[(x) ? 1 : -1]; \
+    };
 #endif
 
 typedef uint8 u8;

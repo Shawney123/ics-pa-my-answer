@@ -18,52 +18,52 @@
 #include <klib-macros.h>
 
 struct kernel_stack {
-  uint8_t stack[8192];
+    uint8_t stack[8192];
 };
 
 static inline void* stack_top(struct kernel_stack* stk) {
-  return stk->stack + sizeof(stk->stack);
+    return stk->stack + sizeof(stk->stack);
 }
 
 struct mmu_config {
-  int ptlevels, pgsize;
-  struct ptinfo {
-    const char* name;
-    uintptr_t mask;
-    int shift, bits;
-  } pgtables[];
+    int ptlevels, pgsize;
+    struct ptinfo {
+        const char* name;
+        uintptr_t mask;
+        int shift, bits;
+    } pgtables[];
 };
 
 struct vm_area {
-  Area area;
-  int kernel;
+    Area area;
+    int kernel;
 };
 
 void __am_iret(Context* ctx);
 
 struct cpu_local {
-  AddrSpace* uvm;
+    AddrSpace* uvm;
 #if __x86_64__
-  SegDesc gdt[NR_SEG + 1];
-  TSS64 tss;
+    SegDesc gdt[NR_SEG + 1];
+    TSS64 tss;
 #else
-  SegDesc gdt[NR_SEG];
-  TSS32 tss;
+    SegDesc gdt[NR_SEG];
+    TSS32 tss;
 #endif
-  struct kernel_stack stack;
+    struct kernel_stack stack;
 };
 
 #if __x86_64__
 struct trap_frame {
-  Context saved_context;
-  uint64_t irq, errcode;
-  uint64_t rip, cs, rflags, rsp, ss;
+    Context saved_context;
+    uint64_t irq, errcode;
+    uint64_t rip, cs, rflags, rsp, ss;
 };
 #else
 struct trap_frame {
-  Context saved_context;
-  uint32_t irq, errcode;
-  uint32_t eip, cs, eflags, esp, ss;
+    Context saved_context;
+    uint32_t irq, errcode;
+    uint32_t eip, cs, eflags, esp, ss;
 };
 #endif
 
@@ -73,10 +73,10 @@ extern struct cpu_local __am_cpuinfo[MAX_CPU];
 
 #define CPU (&__am_cpuinfo[cpu_current()])
 
-#define bug_on(cond)                                        \
-  do {                                                      \
-    if (cond) panic("internal error (likely a bug in AM)"); \
-  } while (0)
+#define bug_on(cond)                                            \
+    do {                                                        \
+        if (cond) panic("internal error (likely a bug in AM)"); \
+    } while (0)
 
 #define bug() bug_on(1)
 

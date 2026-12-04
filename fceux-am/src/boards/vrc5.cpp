@@ -133,149 +133,150 @@ static SFORMAT StateRegs[] = {{&IRQCount, 1, "IRQC"}, {&IRQLatch, 1, "IRQL"},
                               {regs, 16, "REGS"},     {0}};
 
 static void chrSync(void) {
-  setchr4r(0x10, 0x0000, regs[5] & 1);
-  // 30.06.19 CaH4e3 there is much more complicated behaviour with second banking register, you may actually
-  // view the content of the internal character CHR rom via this window, but it is useless because hardware
-  // does not use this area to access the internal ROM. not sure why they did this, but I see no need to
-  // emulate this behaviour carefully, unless I find something that I missed...
-  setchr4r(0x10, 0x1000, 1);
+    setchr4r(0x10, 0x0000, regs[5] & 1);
+    // 30.06.19 CaH4e3 there is much more complicated behaviour with second banking register, you may actually
+    // view the content of the internal character CHR rom via this window, but it is useless because hardware
+    // does not use this area to access the internal ROM. not sure why they did this, but I see no need to
+    // emulate this behaviour carefully, unless I find something that I missed...
+    setchr4r(0x10, 0x1000, 1);
 }
 
 static void Sync(void) {
-  chrSync();
-  setprg4r(0x10, 0x6000,
-           (regs[0] & 1) |
-               (regs[0] >>
-                2));  // two 4K banks are identical, either internal or excernal
-  setprg4r(
-      0x10, 0x7000,
-      (regs[1] & 1) |
-          (regs[1] >> 2));  // SRAMs may be mapped in any bank independently
-  if (PRGptr[1] == NULL) {  // for iNES 2.0 version it even more hacky lol
-    setprg8(0x8000, (regs[2] & 0x3F) + ((regs[2] & 0x40) >> 2));
-    setprg8(0xA000, (regs[3] & 0x3F) + ((regs[3] & 0x40) >> 2));
-    setprg8(0xC000, (regs[4] & 0x3F) + ((regs[4] & 0x40) >> 2));
-    setprg8(0xE000, 0x10 + 0x3F);
-  } else {
-    setprg8r((regs[2] >> 6) & 1, 0x8000, (regs[2] & 0x3F));
-    setprg8r((regs[3] >> 6) & 1, 0xA000, (regs[3] & 0x3F));
-    setprg8r((regs[4] >> 6) & 1, 0xC000, (regs[4] & 0x3F));
-    setprg8r(
-        1, 0xE000,
-        ~0);  // always sees the last bank of the external cart, so can't be booted without it.
-  }
-  setmirror(((regs[0xA] & 2) >> 1) ^ 1);
+    chrSync();
+    setprg4r(
+        0x10, 0x6000,
+        (regs[0] & 1) |
+            (regs[0] >>
+             2));  // two 4K banks are identical, either internal or excernal
+    setprg4r(
+        0x10, 0x7000,
+        (regs[1] & 1) |
+            (regs[1] >> 2));  // SRAMs may be mapped in any bank independently
+    if (PRGptr[1] == NULL) {  // for iNES 2.0 version it even more hacky lol
+        setprg8(0x8000, (regs[2] & 0x3F) + ((regs[2] & 0x40) >> 2));
+        setprg8(0xA000, (regs[3] & 0x3F) + ((regs[3] & 0x40) >> 2));
+        setprg8(0xC000, (regs[4] & 0x3F) + ((regs[4] & 0x40) >> 2));
+        setprg8(0xE000, 0x10 + 0x3F);
+    } else {
+        setprg8r((regs[2] >> 6) & 1, 0x8000, (regs[2] & 0x3F));
+        setprg8r((regs[3] >> 6) & 1, 0xA000, (regs[3] & 0x3F));
+        setprg8r((regs[4] >> 6) & 1, 0xC000, (regs[4] & 0x3F));
+        setprg8r(
+            1, 0xE000,
+            ~0);  // always sees the last bank of the external cart, so can't be booted without it.
+    }
+    setmirror(((regs[0xA] & 2) >> 1) ^ 1);
 }
 
 static DECLFW(QTAiWrite) {
-  regs[(A & 0x0F00) >> 8] =
-      V;  // IRQ pretty the same as in other VRC mappers by Konami
-  switch (A) {
-    case 0xd600:
-      IRQLatch &= 0xFF00;
-      IRQLatch |= V;
-      break;
-    case 0xd700:
-      IRQLatch &= 0x00FF;
-      IRQLatch |= V << 8;
-      break;
-    case 0xd900:
-      IRQCount = IRQLatch;
-      IRQa = V & 2;
-      K4IRQ = V & 1;
-      X6502_IRQEnd(FCEU_IQEXT);
-      break;
-    case 0xd800:
-      IRQa = K4IRQ;
-      X6502_IRQEnd(FCEU_IQEXT);
-      break;
-    case 0xda00:
-      qtaintramreg = regs[0xA] & 3;
-      break;  // register shadow to share it with ppu
-  }
-  Sync();
+    regs[(A & 0x0F00) >> 8] =
+        V;  // IRQ pretty the same as in other VRC mappers by Konami
+    switch (A) {
+        case 0xd600:
+            IRQLatch &= 0xFF00;
+            IRQLatch |= V;
+            break;
+        case 0xd700:
+            IRQLatch &= 0x00FF;
+            IRQLatch |= V << 8;
+            break;
+        case 0xd900:
+            IRQCount = IRQLatch;
+            IRQa = V & 2;
+            K4IRQ = V & 1;
+            X6502_IRQEnd(FCEU_IQEXT);
+            break;
+        case 0xd800:
+            IRQa = K4IRQ;
+            X6502_IRQEnd(FCEU_IQEXT);
+            break;
+        case 0xda00:
+            qtaintramreg = regs[0xA] & 3;
+            break;  // register shadow to share it with ppu
+    }
+    Sync();
 }
 
 static DECLFR(QTAiRead) {
-  //	uint8 res1 = conv_tbl[(regs[0xD] & 0x7F) >> 1][(regs[0xC] >> 5) & 3];
-  //	uint8 res2 = ((regs[0xD] & 1) << 7) | ((regs[0xC] & 0x1F) << 2) | (regs[0xB] & 3);
+    //	uint8 res1 = conv_tbl[(regs[0xD] & 0x7F) >> 1][(regs[0xC] >> 5) & 3];
+    //	uint8 res2 = ((regs[0xD] & 1) << 7) | ((regs[0xC] & 0x1F) << 2) | (regs[0xB] & 3);
 
-  uint8 tabl = conv_tbl[(regs[0xC] >> 5) & 3][(regs[0xD] & 0x7F) >> 4];
-  uint8 res1 =
-      0x40 | (tabl & 0x3F) | ((regs[0xD] >> 1) & 7) | ((regs[0xB] & 4) << 5);
-  uint8 res2 =
-      ((regs[0xD] & 1) << 7) | ((regs[0xC] & 0x1F) << 2) | (regs[0xB] & 3);
+    uint8 tabl = conv_tbl[(regs[0xC] >> 5) & 3][(regs[0xD] & 0x7F) >> 4];
+    uint8 res1 =
+        0x40 | (tabl & 0x3F) | ((regs[0xD] >> 1) & 7) | ((regs[0xB] & 4) << 5);
+    uint8 res2 =
+        ((regs[0xD] & 1) << 7) | ((regs[0xC] & 0x1F) << 2) | (regs[0xB] & 3);
 
-  if (tabl & 0x40)
-    res1 &= 0xFB;
-  else if (tabl & 0x80)
-    res1 |= 0x04;
+    if (tabl & 0x40)
+        res1 &= 0xFB;
+    else if (tabl & 0x80)
+        res1 |= 0x04;
 
-  if (A == 0xDD00) {
-    return res1;
-  } else if (A == 0xDC00) {
+    if (A == 0xDD00) {
+        return res1;
+    } else if (A == 0xDC00) {
 #ifdef CAI_DEBUG
-    FCEU_printf("%02x:%02x+%d -> %02x:%02x\n", regs[0xD], regs[0xC], regs[0xB],
-                res1, res2);
+        FCEU_printf("%02x:%02x+%d -> %02x:%02x\n", regs[0xD], regs[0xC],
+                    regs[0xB], res1, res2);
 #endif
-    return res2;
-  } else
-    return 0;
+        return res2;
+    } else
+        return 0;
 }
 
 static void VRC5IRQ(int a) {
-  if (IRQa) {
-    IRQCount += a;
-    if (IRQCount & 0x10000) {
-      X6502_IRQBegin(FCEU_IQEXT);
-      IRQCount = IRQLatch;
+    if (IRQa) {
+        IRQCount += a;
+        if (IRQCount & 0x10000) {
+            X6502_IRQBegin(FCEU_IQEXT);
+            IRQCount = IRQLatch;
+        }
     }
-  }
 }
 
 static void QTAiPower(void) {
-  SetReadHandler(0x6000, 0xFFFF, CartBR);
-  SetWriteHandler(0x6000, 0x7FFF, CartBW);
-  SetWriteHandler(0x8000, 0xFFFF, QTAiWrite);
-  SetReadHandler(0xDC00, 0xDC00, QTAiRead);
-  SetReadHandler(0xDD00, 0xDD00, QTAiRead);
-  FCEU_CheatAddRAM(WRAMSIZE >> 10, 0x6000, WRAM);
-  Sync();
+    SetReadHandler(0x6000, 0xFFFF, CartBR);
+    SetWriteHandler(0x6000, 0x7FFF, CartBW);
+    SetWriteHandler(0x8000, 0xFFFF, QTAiWrite);
+    SetReadHandler(0xDC00, 0xDC00, QTAiRead);
+    SetReadHandler(0xDD00, 0xDD00, QTAiRead);
+    FCEU_CheatAddRAM(WRAMSIZE >> 10, 0x6000, WRAM);
+    Sync();
 }
 
 static void QTAiClose(void) {
-  if (CHRRAM) FCEU_gfree(CHRRAM);
-  CHRRAM = NULL;
-  if (WRAM) FCEU_gfree(WRAM);
-  WRAM = NULL;
+    if (CHRRAM) FCEU_gfree(CHRRAM);
+    CHRRAM = NULL;
+    if (WRAM) FCEU_gfree(WRAM);
+    WRAM = NULL;
 }
 
 static void StateRestore(int version) { Sync(); }
 
 void QTAi_Init(CartInfo* info) {
-  QTAIHack = 1;
+    QTAIHack = 1;
 
-  info->Power = QTAiPower;
-  info->Close = QTAiClose;
-  GameStateRestore = StateRestore;
+    info->Power = QTAiPower;
+    info->Close = QTAiClose;
+    GameStateRestore = StateRestore;
 
-  MapIRQHook = VRC5IRQ;
+    MapIRQHook = VRC5IRQ;
 
-  CHRRAM = (uint8*)FCEU_gmalloc(CHRSIZE);
-  SetupCartCHRMapping(0x10, CHRRAM, CHRSIZE, 1);
-  AddExState(CHRRAM, CHRSIZE, 0, "CRAM");
+    CHRRAM = (uint8*)FCEU_gmalloc(CHRSIZE);
+    SetupCartCHRMapping(0x10, CHRRAM, CHRSIZE, 1);
+    AddExState(CHRRAM, CHRSIZE, 0, "CRAM");
 
-  WRAM = (uint8*)FCEU_gmalloc(WRAMSIZE);
-  SetupCartPRGMapping(0x10, WRAM, WRAMSIZE, 1);
-  AddExState(WRAM, WRAMSIZE, 0, "WRAM");
+    WRAM = (uint8*)FCEU_gmalloc(WRAMSIZE);
+    SetupCartPRGMapping(0x10, WRAM, WRAMSIZE, 1);
+    AddExState(WRAM, WRAMSIZE, 0, "WRAM");
 
-  if (info->battery) {
-    info->SaveGame[0] = WRAM;
-    // note, only extrnal cart's SRAM is battery backed, the the part on the main cartridge is just
-    // an additional work ram. so we may save only half here, but I forgot what part is saved lol, will
-    // find out later.
-    info->SaveGameLen[0] = WRAMSIZE;
-  }
+    if (info->battery) {
+        info->SaveGame[0] = WRAM;
+        // note, only extrnal cart's SRAM is battery backed, the the part on the main cartridge is just
+        // an additional work ram. so we may save only half here, but I forgot what part is saved lol, will
+        // find out later.
+        info->SaveGameLen[0] = WRAMSIZE;
+    }
 
-  AddExState(&StateRegs, ~0, 0, 0);
+    AddExState(&StateRegs, ~0, 0, 0);
 }

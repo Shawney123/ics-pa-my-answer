@@ -78,11 +78,11 @@ _logic_shift_table:
 #define _sra8_table (_srl8_table + 32 * 256 * 4)
 
 #define def_itype(name, rtype_name) \
-  .macro name rd, rs1, imm;         \
-  SET_DEBUG_LABEL(name);            \
-  li tp, \imm;                      \
-  rtype_name \rd, \rs1, tp;         \
-  .endm
+    .macro name rd, rs1, imm;       \
+    SET_DEBUG_LABEL(name);          \
+    li tp, \imm;                    \
+    rtype_name \rd, \rs1, tp;       \
+    .endm
 
 .section .data
 .align 8
@@ -198,11 +198,11 @@ slt_template _sltu1_table, \rd, \rs1, \rs2
   lw \rd, SP_VAR(VAR_C)
 .endm
 
-#define def_logic(name)                                    \
-  .macro name rd, rs1, rs2;                                \
-  SET_DEBUG_LABEL(name);                                   \
-  logic concat(_, concat(name, 8_table)), \rd, \rs1, \rs2; \
-  .endm
+#define def_logic(name)                                      \
+    .macro name rd, rs1, rs2;                                \
+    SET_DEBUG_LABEL(name);                                   \
+    logic concat(_, concat(name, 8_table)), \rd, \rs1, \rs2; \
+    .endm
 
 def_logic(and)
 def_logic(or)
