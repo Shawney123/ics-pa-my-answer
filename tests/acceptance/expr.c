@@ -4,13 +4,20 @@
 #include <memory/paddr.h>
 #include "sdb.h"
 #include "token.h"
+#include "report.h"
 extern void init_monitor(int, char**);
 static unsigned failures;
 static void expect(const char* text, word_t expected) {
     char buffer[512];
     snprintf(buffer, sizeof(buffer), "%s", text);
     bool ok = false;
+    char wanted[100];
+    snprintf(wanted, sizeof(wanted), "success=true, value=" FMT_WORD, expected);
+    report_begin(text, wanted);
     word_t value = expr(buffer, &ok);
+    report_number("ACTUAL", value);
+    if (!ok) report_event("ACTUAL", "success=false");
+    report_event(ok && value == expected ? "PASS" : "FAIL", "");
     if (!ok || value != expected) {
         fprintf(stderr,
                 "FAIL '%s': success=%d got=" FMT_WORD " expected=" FMT_WORD
@@ -23,7 +30,10 @@ static void reject(const char* text) {
     char buffer[512];
     snprintf(buffer, sizeof(buffer), "%s", text);
     bool ok = true;
+    report_begin(text, "success=false（拒绝此输入）");
     expr(buffer, &ok);
+    report_event("ACTUAL", ok ? "success=true（接受了无效输入）" : "success=false");
+    report_event(ok ? "FAIL" : "PASS", "");
     if (ok) {
         fprintf(stderr, "FAIL accepted '%s'\n", text);
         failures++;
@@ -36,9 +46,17 @@ int main(int argc, char** argv) {
     init_monitor(1, args);
     if (!strcmp(test, "lexer")) {
         char text[] = "12 + 34";
-        if (!make_token(text) || nr_token != 3 || strcmp(tokens[0].str, "12") ||
-            tokens[1].type != '+' || strcmp(tokens[2].str, "34"))
-            failures++;
+        report_begin(text, "3 个 token: 12, +, 34");
+        bool matched = make_token(text);
+        report_number("ACTUAL", nr_token);
+        for (int i = 0; i < nr_token && i < 32; i++) {
+            report_event("ACTUAL", tokens[i].str);
+            report_number("ACTUAL", tokens[i].type);
+        }
+        bool good = matched && nr_token == 3 && !strcmp(tokens[0].str, "12") &&
+                    tokens[1].type == '+' && !strcmp(tokens[2].str, "34");
+        report_event(good ? "PASS" : "FAIL", "");
+        if (!good) failures++;
     } else if (!strcmp(test, "number")) {
         expect("0", 0);
         expect("42", 42);

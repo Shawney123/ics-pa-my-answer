@@ -97,7 +97,77 @@ class SelectionTests(unittest.TestCase):
         error = subprocess.TimeoutExpired(["driver"], 1, output=b"before timeout")
         with patch.object(acceptance.Runner, "execute", side_effect=error):
             self.assertEqual(self.check("pa1.expr", ["number"]), 1)
-        self.assertIn("before timeout", (self.root / "tests/build/acceptance/pa1.expr/number.log").read_text())
+        self.assertIn("before timeout", (self.root / "tests/build/acceptance/pa1.expr/number.raw.log").read_text())
+
+    def test_reading_log_shows_inputs_and_failure_values_without_compiler_noise(self):
+        def execute(runner, case):
+            runner.build_transcript.append("gcc -O2 driver.c -o driver\ncompiler chatter")
+            runner.output("NEMU banner\n@@PA:INPUT\t1+2\n@@PA:EXPECTED\t3\n"
+                          "@@PA:ACTUAL\t4\n@@PA:FAIL\t\nnoise after assertion")
+            raise acceptance.CheckFailure("wrong answer")
+        report = self.root / "result.json"
+        with patch.object(acceptance.Runner, "execute", execute):
+            self.assertEqual(self.check("pa1.expr", ["add-sub"], report=report), 1)
+        result = json.loads(report.read_text())["results"][0]
+        log = (self.root / result["log"]).read_text()
+        for text in ("1+2", "预期: 3", "实际: 4"):
+            self.assertIn(text, log)
+        for text in ("gcc", "chatter", "banner", "noise after"):
+            self.assertNotIn(text, log)
+        self.assertIn("gcc", (self.root / result["build_log"]).read_text())
+        self.assertIn("noise after", (self.root / result["raw_log"]).read_text())
+        self.assertEqual(result["inputs"][0]["actual"], ["4"])
+
+    def test_passing_inputs_visible_but_expectations_only_shown_on_failure(self):
+        def execute(runner, case):
+            runner.output("@@PA:INPUT\t42\n@@PA:EXPECTED\t42\n@@PA:ACTUAL\t42\n@@PA:PASS\t\n")
+        with patch.object(acceptance.Runner, "execute", execute):
+            self.assertEqual(self.check("pa1.expr", ["number"]), 0)
+        log = (self.root / "tests/build/acceptance/pa1.expr/number.log").read_text()
+        self.assertIn("输入 1:\n  42", log)
+        self.assertNotIn("预期:", log)
+
+    def test_abort_and_timeout_retain_last_input_and_expected(self):
+        for mode in ("abort", "timeout"):
+            with self.subTest(mode=mode):
+                runner = acceptance.Runner(lab, 1)
+                packet = "@@PA:INPUT\t1/0\n@@PA:EXPECTED\tsuccess=false\n"
+                result = subprocess.CompletedProcess(["driver"], -6, packet)
+                error = subprocess.TimeoutExpired(["driver"], 1, output=packet.encode())
+                kwargs = {"return_value": result} if mode == "abort" else {"side_effect": error}
+                with patch("acceptance.subprocess.run", **kwargs):
+                    with self.assertRaises(acceptance.CheckFailure) as caught:
+                        runner.command(["driver"])
+                case = acceptance.Case("divide-zero", "除零", "expr")
+                items = runner.results(case, "FAIL", str(caught.exception))
+                log = runner.reading_log(case, "FAIL", str(caught.exception), items)
+                self.assertIn("1/0", log)
+                self.assertIn("预期: success=false", log)
+                self.assertIn("信号" if mode == "abort" else "超时", log)
+
+    def test_build_failure_keeps_stderr_in_build_log(self):
+        result = subprocess.CompletedProcess(["gcc"], 1, "fatal error: fixture.h missing")
+        runner = acceptance.Runner(lab, 1)
+        with patch("acceptance.subprocess.run", return_value=result):
+            with self.assertRaises(RuntimeError):
+                runner.command(["gcc", "probe.c"], build=True)
+        self.assertEqual(runner.transcript, [])
+        self.assertIn("fatal error", "\n".join(runner.build_transcript))
+
+    def test_all_random_inputs_retained_and_monitor_stdin_recorded(self):
+        runner = acceptance.Runner(lab, 1)
+        for i in range(100):
+            runner.output(f"@@PA:INPUT\texpression-{i}\n@@PA:EXPECTED\t{i}\n@@PA:ACTUAL\t{i}\n@@PA:PASS\t\n")
+        case = acceptance.Case("random", "随机算术", "expr")
+        items = runner.results(case, "PASS", "")
+        self.assertEqual(len(items), 100)
+        self.assertEqual(items[-1]["input"], "expression-99")
+        runner.events = []
+        with patch.object(runner, "nemu"), patch.object(runner, "command", return_value="(nemu) p 1+2\n3") as command:
+            runner.monitor("p 1+2\nq\n", "打印 3")
+        self.assertEqual(command.call_args.kwargs["input"], "p 1+2\nq\n")
+        items = runner.results(case, "PASS", "")
+        self.assertEqual(items[0]["input"], "p 1+2\nq")
 
     def test_disabled_devices_are_reported_before_building(self):
         (self.root / "abstract-machine").mkdir()
@@ -113,7 +183,7 @@ class SelectionTests(unittest.TestCase):
         directory.mkdir(parents=True)
         (directory / "add.c").touch()
         self.assertEqual([c.name for c in acceptance.cases(lab, "pa2.cpu")], ["add"])
-        with patch.object(lab, "check_cpu", return_value=1):
+        with patch.object(acceptance.Runner, "cpu", side_effect=acceptance.CheckFailure("bad trap")):
             self.assertEqual(self.check("pa2.cpu", ["add"]), 1)
 
 
@@ -131,7 +201,8 @@ class KlibIsolationTests(unittest.TestCase):
             (src / "string.c").write_text('size_t strlen(const char *s) {size_t n=0; while(s[n]) n++; return n;}\nvoid unfinished(void) {extern void missing(void); missing();}\n'.replace('size_t strlen', '#include <stddef.h>\nsize_t strlen', 1))
             (src / "stdio.c").write_text('void unused(void) {extern void also_missing(void); also_missing();}\n')
             (root / "tests/acceptance").mkdir(parents=True)
-            shutil.copy2(ROOT / "tests/acceptance/klib.c", root / "tests/acceptance/klib.c")
+            for name in ("klib.c", "report.h"):
+                shutil.copy2(ROOT / "tests/acceptance" / name, root / "tests/acceptance" / name)
             with patch.object(lab, "ROOT", root), patch.object(lab, "load_stages", return_value=STAGES), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(acceptance.check(lab, "pa2.klib", ["strlen"]), 0)
             # A deliberately wrong implementation must fail the same assertions.
