@@ -90,7 +90,10 @@ ics-pa/
 ```bash
 ./lab stages
 ./lab todo pa1.debugger
-./lab check pa1.expr              # 初始应失败：实验仍由你完成
+./lab check --list                 # 按具体练习列出独立测试
+./lab check pa1.debugger --case si # 刚实现 si 就能检查
+./lab check pa1.expr --case number # 无需等整个表达式阶段写完
+./lab check pa1.expr              # 整组公开用例，初始应失败
 ./lab check pa2.cpu --case dummy  # 获取 am-kernels 并完成相关练习后使用
 ./lab build am                   # AM 跟随当前 ISA
 ./lab build nanos                # PA3 获取 Nanos 后使用
@@ -131,3 +134,5 @@ LoongArch32r 客户机 ABI 不受 LLVM 支持，使用 `./lab clangd --host-only
 
 `smoke` 通过不代表 ISA、klib 或操作系统功能已完成。x86 内置程序会触发初始的寄存器练习断言。
 已验证范围和工具链限制见 [验证记录](docs/verification.md)。
+
+逐项用例、依赖、结果与日志说明见 [边做边测](docs/testing.md)。

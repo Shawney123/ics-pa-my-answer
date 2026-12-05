@@ -60,5 +60,5 @@ stages:
 todo:
 	@./lab todo $(STAGE)
 check:
-	@./lab check $(STAGE)
+	@./lab check $(STAGE) $(if $(CASE),--case $(CASE),) $(if $(LIST),--list,)
 endif
