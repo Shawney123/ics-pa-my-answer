@@ -14,8 +14,7 @@ int main(int argc, char* argv[]) {
 #endif
 
     /* Start engine. */
-    // note monitor的初始化结束后，代码会进入简易调试器(Simple
-    // Debugger)的主循环sdb_mainloop()
+    // note monitor的初始化结束后，代码会进入简易调试器的主循环 sdb_mainloop()
     engine_start();
 
     return is_exit_status_bad();

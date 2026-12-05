@@ -49,18 +49,20 @@ static int cmd_help(char* args) {
 */
 int sdb_dispatch(char* line) {
     char* cmd = line;
-    while (isspace((unsigned char)*cmd)) cmd++;
+    while (isspace((unsigned char)*cmd)) cmd++; // 跳过空白符
     if (!*cmd) return 0;
     char* args = cmd;
-    while (*args && !isspace((unsigned char)*args)) args++;
-    if (*args) *args++ = '\0';
-    while (isspace((unsigned char)*args)) args++;
+    while (*args && !isspace((unsigned char)*args)) args++;     // 获取命令后跳过
+    if (*args) *args++ = '\0';      // 将命令后的一个空格符修改成 \0 截断字符串并后移一格
+    while (isspace((unsigned char)*args)) args++;   // 到达真正的参数位置
     char* end = args + strlen(args);
-    while (end > args && isspace((unsigned char)end[-1])) *--end = '\0';
+    while (end > args && isspace((unsigned char)end[-1])) *--end = '\0';    // 继续收缩end
+
     if (!*args) args = NULL;
 
     for (size_t i = 0; i < ARRLEN(commands); i++) {
         if (strcmp(cmd, commands[i].name) == 0)
+            // note 传入的参数一定非空且前后无空格
             return commands[i].handler(args);
     }
     printf("Unknown command '%s'\n", cmd);

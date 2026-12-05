@@ -16,7 +16,21 @@ void sdb_mainloop(void) {
     }
     char* line;
     while ((line = readline("(nemu) ")) != NULL) {
-        if (*line) add_history(line);
+        if (*line){
+            add_history(line);
+        }else{
+            if (history_length > 0) {
+                // 获取最后一条历史命令
+                HIST_ENTRY *entry = history_get(history_length);
+                if (entry && entry->line) {
+                    char *dup = strdup(entry->line);
+                    if (dup) {
+                        free(line);
+                        line = dup;
+                    }
+                }
+            }
+        }
 #ifdef CONFIG_DEVICE
         extern void sdl_clear_event_queue(void);
         sdl_clear_event_queue();
