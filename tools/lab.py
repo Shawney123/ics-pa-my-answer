@@ -272,22 +272,12 @@ def smoke():
     print("Infrastructure smoke passed. Student PA algorithms are still exercises.")
 
 
-def check_expr():
-    """Link a driver against the actual student's NEMU objects, not a reference."""
-    build("nemu")
-    objects = sorted((ROOT / f"nemu/build/obj-{selected(ROOT).isa}-nemu-interpreter/src").rglob("*.o"))
-    objects = [p for p in objects if p.name != "nemu-main.o"]
-    if not objects:
-        raise ValueError("NEMU objects missing")
-    out = ROOT / "tests/build/expr-driver"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    run(["g++", "-x", "c", "-std=gnu11", "-D__GUEST_ISA__=" + selected(ROOT).isa, "-I" + str(ROOT / "nemu/include"),
-         "-I" + str(ROOT / "nemu/src/isa" / selected(ROOT).isa / "include"), ROOT / "tests/expr-driver.c",
-         "-x", "none", *objects, "-lreadline", "-ldl", "-lSDL2", "-o", out])
-    return run([out], cwd=ROOT / "nemu", timeout=15).returncode
+def check_expr(case=None):
+    """Compatibility wrapper for the independent expression cases."""
+    return check("pa1.expr", case)
 
 
-def check_cpu(case=None):
+def check_cpu(case=None, timeout=30):
     """Run real guest images in batch mode and require an explicit GOOD TRAP.
 
     Never accept 'q', EOF or an interactive monitor's zero exit code as a pass.
@@ -313,7 +303,7 @@ def check_cpu(case=None):
             result = run(["make", "--no-print-directory", "-s", "-C", directory,
                           "-f", harness, "ARCH=" + selected(ROOT).am, "image"], capture=True)
             image = directory / f"build/{source.stem}-{selected(ROOT).am}.bin"
-            execution = run([binary(ROOT), "--batch", image], cwd=ROOT / "nemu", capture=True, timeout=30)
+            execution = run([binary(ROOT), "--batch", image], cwd=ROOT / "nemu", capture=True, timeout=timeout)
             log.write_text(result.stdout + execution.stdout)
             if "HIT GOOD TRAP" not in execution.stdout:
                 raise ValueError("No GOOD TRAP marker (EOF/quit is not a test pass)")
@@ -330,30 +320,9 @@ def check_cpu(case=None):
 
 
 def check(stage, case=None):
-    stage_by_id(stage)
-    if stage == "pa0":
-        return smoke() or 0
-    if stage == "pa1.expr":
-        return check_expr()
-    if stage == "pa2.cpu":
-        return check_cpu(case)
-    if stage == "pa2.klib":
-        # Run with the real klib implementation forced on native; never host libc.
-        out = ROOT / "tests/build/klib-driver"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        run(["gcc", "-std=gnu11", "-fno-builtin", "-D__ISA_NATIVE__", "-D__NATIVE_USE_KLIB__",
-             '-DARCH_H="arch/native.h"', "-I" + str(ROOT / "abstract-machine/am/include"),
-             "-I" + str(ROOT / "abstract-machine/klib/include"),
-             ROOT / "tests/klib-driver.c", ROOT / "abstract-machine/klib/src/string.c",
-             ROOT / "abstract-machine/klib/src/stdio.c", "-o", out])
-        run([out], timeout=15)
-        return 0
-    info = stage_by_id(stage)
-    print("MANUAL / NOT VERIFIED:", info["title"])
-    for criterion in info["acceptance"]:
-        print(" -", criterion)
-    print("See docs/roadmap.md. No pass is reported for an unautomated milestone.")
-    return 2
+    """Compatibility entry for callers; CLI also exposes listing and reports."""
+    from acceptance import check as acceptance_check
+    return acceptance_check(sys.modules[__name__], stage, [case] if case else None)
 
 
 def main(argv=None):
@@ -387,8 +356,11 @@ def main(argv=None):
     p = sub.add_parser("todo", help="show exercise entry points, no solutions")
     p.add_argument("stage", nargs="?")
     p = sub.add_parser("check", help="student acceptance test; manual milestones return 2")
-    p.add_argument("stage", choices=[s["id"] for s in load_stages()])
-    p.add_argument("--case", help="only for pa2.cpu: run one cpu-test, e.g. dummy")
+    p.add_argument("stage", nargs="?", choices=[s["id"] for s in load_stages()])
+    p.add_argument("--case", action="append", help="run only this public case; repeat to select several")
+    p.add_argument("--list", action="store_true", help="list cases without building or fetching")
+    p.add_argument("--timeout", type=int, default=15, help="execution timeout per case in seconds (default: 15)")
+    p.add_argument("--json", type=Path, help="write a machine-readable result report")
     args = parser.parse_args(argv)
     # Exercise assertions should fail, not fill the workspace with core dumps.
     _, hard_core_limit = resource.getrlimit(resource.RLIMIT_CORE)
@@ -437,9 +409,13 @@ def main(argv=None):
                         suffix = f" [fetch at {INTRODUCED[project]}]" if project in INTRODUCED and not (ROOT / project).is_dir() else ""
                         print("  ", path + suffix)
         elif args.action == "check":
-            if args.case and args.stage != "pa2.cpu":
-                raise ValueError("--case is only supported by pa2.cpu")
-            return check(args.stage, args.case)
+            from acceptance import check as acceptance_check
+            try:
+                return acceptance_check(sys.modules[__name__], args.stage, args.case,
+                                        listing=args.list, timeout=args.timeout, report=args.json)
+            except (OSError, ValueError) as error:
+                print(f"ERROR: {error}", file=sys.stderr)
+                return 2
         return 0
     except subprocess.CalledProcessError as error:
         if error.stdout:

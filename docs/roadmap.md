@@ -1,5 +1,7 @@
 # 按讲义推进：PA0–PA4
 
+每完成一个小功能即可用 `./lab check STAGE --list` 选择独立用例；详细命令见 [边做边测](testing.md)。
+
 > 分阶段源码：PA0 只保留 nemu、abstract-machine、fceux-am；1.1 执行 `bash init.sh am-kernels`；3.3 依次执行 `bash init.sh nanos-lite`、`bash init.sh navy-apps`。每次获取后刷新 `./lab clangd`。后文指向尚未获取项目的链接，在对应阶段下载后才存在。完整配套讲义：https://shawney123.github.io/ics-pa-gitbook/ics2026/ 。
 
 
