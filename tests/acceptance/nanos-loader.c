@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "report.h"
 static unsigned char fixture_file[1024];
 static unsigned char fixture_segment[2][16];
 static size_t fixture_offset;
@@ -69,17 +70,19 @@ int main(void) {
         memcpy(fixture_file + header.e_phoff + i * sizeof(ph), &ph, sizeof(ph));
         memcpy(fixture_file + ph.p_offset, i ? "XYZ" : "abc", 3);
     }
+    report_begin("loader(/fixture-elf): ELF64; LOAD[0] offset=512, bytes=abc; LOAD[1] offset=528, bytes=XYZ; filesz=3, memsz=8; 初始字节=0x7b; entry=segment[0]+1", "两个段复制 3 字节，随后 5 字节清零，边界不变，返回入口");
     uintptr_t entry = loader(NULL, "/fixture-elf");
 #if defined(CASE_segments)
-    assert(!memcmp(fixture_segment[0], "abc", 3) &&
-           !memcmp(fixture_segment[1], "XYZ", 3));
+    expect_bytes("LOAD[0] → 段前 3 字节", fixture_segment[0], "abc", 3);
+    expect_bytes("LOAD[1] → 段前 3 字节", fixture_segment[1], "XYZ", 3);
 #elif defined(CASE_bss)
     for (unsigned i = 0; i < 2; i++) {
-        for (unsigned j = 3; j < 8; j++) assert(fixture_segment[i][j] == 0);
-        assert(fixture_segment[i][8] == 0x7b);
+        report_number("INPUT", i);
+        expect_bytes("该段 BSS [3,8)", fixture_segment[i] + 3, "\0\0\0\0\0", 5);
+        EXPECT_EQ("段外第 8 字节哨兵", fixture_segment[i][8], 0x7b);
     }
 #elif defined(CASE_entry)
-    assert(entry == header.e_entry);
+    EXPECT_EQ("返回入口相对 segment[0] 的偏移", entry - (uintptr_t)fixture_segment[0], 1);
 #endif
     puts("ACCEPTANCE_OK");
     return 0;

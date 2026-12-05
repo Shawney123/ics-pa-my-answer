@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <fs.h>
+#include "report.h"
 int fs_open(const char*, int, int);
 size_t fs_read(int, void*, size_t);
 size_t fs_write(int, const void*, size_t);
@@ -35,36 +36,46 @@ void ioe_read(int reg, void* buf) {
 }
 #include "student-fs.c"
 int main(void) {
+    report_begin("ramdisk: /fixture-a=abcdefgh; /fixture-b=WXYZ; init_fs()", "初始化完成");
     init_fs();
     char data[32] = {0};
+    report_begin("fs_open(\"/fixture-a\", 0, 0)", "有效文件描述符 >= 0");
     int fd = fs_open("/fixture-a", 0, 0);
-    assert(fd >= 0);
+    report_number("ACTUAL", fd);
+    if (fd < 0) { report_event("FAIL", ""); return 1; }
+#define READ(file, n, want, count) do { \
+    EXPECT_EQ("fs_read(" #file ", data, " #n ")", fs_read(file, data, n), count); \
+    expect_bytes("读取字节", data, want, count); \
+} while (0)
 #if defined(CASE_read)
-    assert(fs_read(fd, data, 3) == 3 && !memcmp(data, "abc", 3));
-    assert(fs_read(fd, data, 2) == 2 && !memcmp(data, "de", 2));
+    READ(fd, 3, "abc", 3);
+    READ(fd, 2, "de", 2);
 #elif defined(CASE_eof)
-    assert(fs_read(fd, data, sizeof(data)) == 8 &&
-           !memcmp(data, "abcdefgh", 8));
-    assert(fs_read(fd, data, 1) == 0);
+    READ(fd, sizeof(data), "abcdefgh", 8);
+    EXPECT_EQ("文件尾 fs_read(fd, data, 1)", fs_read(fd, data, 1), 0);
 #elif defined(CASE_seek)
-    assert(fs_lseek(fd, 2, SEEK_SET) == 2);
-    assert(fs_read(fd, data, 1) == 1 && data[0] == 'c');
-    assert(fs_lseek(fd, 1, SEEK_CUR) == 4);
-    assert(fs_read(fd, data, 1) == 1 && data[0] == 'e');
-    assert(fs_lseek(fd, 0, SEEK_END) == 8 && fs_read(fd, data, 1) == 0);
+    EXPECT_EQ("fs_lseek(fd, 2, SEEK_SET)", fs_lseek(fd, 2, SEEK_SET), 2);
+    READ(fd, 1, "c", 1);
+    EXPECT_EQ("fs_lseek(fd, 1, SEEK_CUR)", fs_lseek(fd, 1, SEEK_CUR), 4);
+    READ(fd, 1, "e", 1);
+    EXPECT_EQ("fs_lseek(fd, 0, SEEK_END)", fs_lseek(fd, 0, SEEK_END), 8);
+    EXPECT_EQ("文件尾 fs_read(fd, data, 1)", fs_read(fd, data, 1), 0);
 #elif defined(CASE_offsets)
+    report_begin("fs_open(\"/fixture-b\", 0, 0)", "有效文件描述符 >= 0");
     int other = fs_open("/fixture-b", 0, 0);
-    assert(other >= 0);
-    assert(fs_read(fd, data, 2) == 2 && !memcmp(data, "ab", 2));
-    assert(fs_read(other, data, 2) == 2 && !memcmp(data, "WX", 2));
-    assert(fs_read(fd, data, 2) == 2 && !memcmp(data, "cd", 2));
-    assert(fs_close(fd) == 0);
+    report_number("ACTUAL", other);
+    if (other < 0) { report_event("FAIL", ""); return 1; }
+    READ(fd, 2, "ab", 2);
+    READ(other, 2, "WX", 2);
+    READ(fd, 2, "cd", 2);
+    EXPECT_EQ("fs_close(fd)", fs_close(fd), 0);
+    report_begin("重新 fs_open(\"/fixture-a\", 0, 0)", "偏移重置到 0");
     fd = fs_open("/fixture-a", 0, 0);
-    assert(fs_read(fd, data, 1) == 1 && data[0] == 'a');
+    READ(fd, 1, "a", 1);
 #elif defined(CASE_write)
-    assert(fs_write(fd, "XY", 2) == 2);
-    fs_lseek(fd, 0, SEEK_SET);
-    assert(fs_read(fd, data, 4) == 4 && !memcmp(data, "XYcd", 4));
+    EXPECT_EQ("fs_write(fd, \"XY\", 2)", fs_write(fd, "XY", 2), 2);
+    EXPECT_EQ("fs_lseek(fd, 0, SEEK_SET)", fs_lseek(fd, 0, SEEK_SET), 0);
+    READ(fd, 4, "XYcd", 4);
 #endif
     puts("ACCEPTANCE_OK");
     return 0;

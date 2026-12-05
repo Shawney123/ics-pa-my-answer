@@ -91,7 +91,7 @@
 
 讲义：[2.1](../../ics-pa-gitbook/ics2026/2.1.html)、[2.2](../../ics-pa-gitbook/ics2026/2.2.html)。
 
-先跑 `./lab check pa2.cpu --case dummy`，再逐步增加测试，最后 `./lab check pa2.cpu`。每个客户程序独立批处理运行，必须正常退出并输出 GOOD TRAP。运行日志在 `am-kernels/tests/cpu-tests/build/check-*.log`。
+先跑 `./lab check pa2.cpu --case dummy`，再逐步增加测试，最后 `./lab check pa2.cpu`。每个客户程序独立批处理运行，必须正常退出并输出 GOOD TRAP。结果日志在 `tests/build/acceptance/pa2.cpu/<用例>.log`，记录测试源码；编译与原始运行输出分别保存为 `.build.log` 和 `.raw.log`。
 
 入口：
 
