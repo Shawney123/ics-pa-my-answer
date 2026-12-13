@@ -1,0 +1,12 @@
+{
+  "projects": [
+    {
+      "name": "am-kernels",
+      "path": "am-kernels",
+      "repository": "NJU-ProjectN/am-kernels",
+      "ref": "ics2021",
+      "commit": "c4088239e2425ffcb3cccd0fd603872d6c745fbb",
+      "sha256": "47d284fad6188389fec1de64c1e045eaecf2c66f26f7dafe7c3637f7100a93e7"
+    }
+  ]
+}
