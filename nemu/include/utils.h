@@ -1,7 +1,8 @@
 #ifndef __UTILS_H__
 #define __UTILS_H__
 
-#include <common.h>
+#include <nemu-types.h>
+#include <stdio.h>
 
 // ----------- state -----------
 
@@ -17,7 +18,7 @@ extern NEMUState nemu_state;
 
 // ----------- timer -----------
 
-uint64_t get_time();
+uint64_t get_time(void);
 
 // ----------- log -----------
 
@@ -41,21 +42,24 @@ uint64_t get_time();
 
 #define ANSI_FMT(str, fmt) fmt str ANSI_NONE
 
-#define log_write(...)                            \
-    IFDEF(                                        \
-        CONFIG_TARGET_NATIVE_ELF, do {            \
-            extern FILE* log_fp;                  \
-            extern bool log_enable();             \
-            if (log_enable() && log_fp != NULL) { \
-                fprintf(log_fp, __VA_ARGS__);     \
-                fflush(log_fp);                   \
-            }                                     \
+// A trace can share stdout with the monitor or go to a separate file.
+#define log_write_once(printed, ...)                                          \
+    IFDEF(                                                                    \
+        CONFIG_TARGET_NATIVE_ELF, do {                                        \
+            extern FILE* log_fp;                                              \
+            extern bool log_enable(void);                                     \
+            if (log_fp && (!(printed) || log_fp != stdout) && log_enable()) { \
+                fprintf(log_fp, __VA_ARGS__);                                 \
+                fflush(log_fp);                                               \
+            }                                                                 \
         } while (0))
 
-#define _Log(...)               \
-    do {                        \
-        printf(__VA_ARGS__);    \
-        log_write(__VA_ARGS__); \
+#define log_write(...) log_write_once(false, __VA_ARGS__)
+
+#define _Log(...)                          \
+    do {                                   \
+        printf(__VA_ARGS__);               \
+        log_write_once(true, __VA_ARGS__); \
     } while (0)
 
 #endif

@@ -3,7 +3,10 @@
 #include <cpu/cpu.h>
 #include <readline/history.h>
 #include <readline/readline.h>
-#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <utils.h>
 
 static bool is_batch_mode = false;
 
@@ -16,20 +19,14 @@ void sdb_mainloop(void) {
     }
     char* line;
     while ((line = readline("(nemu) ")) != NULL) {
-        if (*line){
+        if (*line) {
             add_history(line);
-        }else{
-            if (history_length > 0) {
-                // 获取最后一条历史命令
-                HIST_ENTRY *entry = history_get(history_length);
-                if (entry && entry->line) {
-                    char *dup = strdup(entry->line);
-                    if (dup) {
-                        free(line);
-                        line = dup;
-                    }
-                }
-            }
+        } else if (history_length > 0) {
+            // 分发器会原地切分命令，不能直接修改历史记录。
+            HIST_ENTRY* last = history_get(history_base + history_length - 1);
+            free(line);
+            line = last ? strdup(last->line) : NULL;
+            if (!line) continue;
         }
 #ifdef CONFIG_DEVICE
         extern void sdl_clear_event_queue(void);

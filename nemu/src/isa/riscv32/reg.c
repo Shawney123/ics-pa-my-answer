@@ -1,5 +1,9 @@
 #include "local-include/reg.h"
 #include <isa.h>
+#include <macro.h>
+#include <nemu-types.h>
+#include <stdio.h>
+#include <string.h>
 
 // 寄存器
 const char* regs[] = {"$0", "ra", "sp",  "gp",  "tp", "t0", "t1", "t2",
@@ -7,17 +11,12 @@ const char* regs[] = {"$0", "ra", "sp",  "gp",  "tp", "t0", "t1", "t2",
                       "a6", "a7", "s2",  "s3",  "s4", "s5", "s6", "s7",
                       "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"};
 
-void isa_reg_display() {
-  int nr_reg = sizeof(regs) / sizeof(regs[0]);
-  // 每行打印 4 个寄存器，共 8 行，终端更紧凑
-  for (int i = 0; i < nr_reg; i++) {
-    printf("%-4s 0x%08x %-10u%s",
-           regs[i],
-           gpr(i),
-           gpr(i),
-           (i % 4 == 3) ? "\n" : "  ");
-  }
-  printf("%-4s 0x%08x %-10u\n", "pc", cpu.pc, cpu.pc);
+void isa_reg_display(void) {
+    for (int i = 0; i < ARRLEN(cpu.gpr); i++) {
+        printf("%-4s " FMT_WORD "%s", reg_name(i), gpr(i),
+               i % 4 == 3 ? "\n" : "  ");
+    }
+    printf("%-4s " FMT_WORD "\n", "pc", cpu.pc);
 }
 
 word_t isa_reg_str2val(const char* s, bool* success) {
@@ -26,11 +25,10 @@ word_t isa_reg_str2val(const char* s, bool* success) {
         return 0;
     }
 
-    int nr_reg = sizeof(regs) / sizeof(regs[0]);
-    for (int i = 0; i < nr_reg; i++) {
-        if (strcmp(s, regs[i]) == 0) {
+    if (strcmp(s, "0") == 0) s = "$0";
+    for (int i = 0; i < ARRLEN(cpu.gpr); i++) {
+        if (strcmp(s, reg_name(i)) == 0) {
             *success = true;
-            // return cpu.gpr[i];
             return gpr(i);
         }
     }

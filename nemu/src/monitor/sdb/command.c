@@ -2,6 +2,11 @@
 #include "sdb.h"
 #include <cpu/cpu.h>
 #include <ctype.h>
+#include <macro.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <utils.h>
 
 static int cmd_help(char* args);
 static int cmd_continue(char* args) {
@@ -42,27 +47,22 @@ static int cmd_help(char* args) {
     return 0;
 }
 
-/* Mutates line, borrows args only for this call; no strtok global state. */
-/*
-  解析执行命令
-  在 nemu/src/monitor/sdb/sdb.c:27 被调用
-*/
+// 原地拆分命令。无参数时传 NULL，否则只去掉参数首尾的空白。
 int sdb_dispatch(char* line) {
     char* cmd = line;
-    while (isspace((unsigned char)*cmd)) cmd++; // 跳过空白符
+    while (isspace((unsigned char)*cmd)) cmd++;
     if (!*cmd) return 0;
     char* args = cmd;
-    while (*args && !isspace((unsigned char)*args)) args++;     // 获取命令后跳过
-    if (*args) *args++ = '\0';      // 将命令后的一个空格符修改成 \0 截断字符串并后移一格
-    while (isspace((unsigned char)*args)) args++;   // 到达真正的参数位置
+    while (*args && !isspace((unsigned char)*args)) args++;
+    if (*args) *args++ = '\0';
+    while (isspace((unsigned char)*args)) args++;
     char* end = args + strlen(args);
-    while (end > args && isspace((unsigned char)end[-1])) *--end = '\0';    // 继续收缩end
+    while (end > args && isspace((unsigned char)end[-1])) *--end = '\0';
 
     if (!*args) args = NULL;
 
     for (size_t i = 0; i < ARRLEN(commands); i++) {
         if (strcmp(cmd, commands[i].name) == 0)
-            // note 传入的参数一定非空且前后无空格
             return commands[i].handler(args);
     }
     printf("Unknown command '%s'\n", cmd);

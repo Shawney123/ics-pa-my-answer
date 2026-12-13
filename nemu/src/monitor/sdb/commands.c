@@ -1,174 +1,100 @@
-/* Student workspace. Do not move command parsing into the readline loop.
- * Each handler receives the complete argument string, or NULL.
- * Contract: return 0 to continue, -1 only to exit the monitor.
- * TODO[pa1.debugger]: si/info r/x; validate missing and invalid arguments.
- * TODO[pa1.expr]: p; preserve internal whitespace in the expression.
- * TODO[pa1.watchpoints]: w/d/info w; hook checking into cpu-exec.c.
- */
 #include "sdb.h"
+#include "sdb-memory.h"
+
 #include <cpu/cpu.h>
+#include <ctype.h>
+#include <errno.h>
+#include <inttypes.h>
+#include <isa.h>
+#include <nemu-types.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
-#include "isa.h"
-#include "memory/paddr.h"
 
-static int pending(const char* stage, const char* command) {
-    printf("LAB_TODO[%s]: implement '%s' in src/monitor/sdb/commands.c\n",
-           stage, command);
-    return 0;
+// 分发器已去掉首尾空白；返回计数之后的参数，不改写表达式。
+static char* parse_count(char* args, uint64_t* count) {
+    if (!args || !isdigit((unsigned char)*args)) return NULL;
+    char* end;
+    errno = 0;
+    unsigned long long n = strtoull(args, &end, 10);
+    if (errno == ERANGE || n > UINT64_MAX ||
+        (*end && !isspace((unsigned char)*end))) {
+        return NULL;
+    }
+    while (isspace((unsigned char)*end)) end++;
+    *count = n;
+    return end;
 }
 
 int cmd_si(char* args) {
-    if (args == NULL || *args == '\0') {
-        cpu_exec(1);
-        return 0;
+    uint64_t count = 1;
+    if (args) {
+        char* rest = parse_count(args, &count);
+        if (!rest || *rest) {
+            puts("Usage: si [N]");
+            return 0;
+        }
     }
-
-    if (strpbrk(args, ",; \t\n") != NULL || *args == '-') {
-        printf("Unknown args '%s'\n", args);
-        return 0;
-    }
-
-    char* end;
-    errno = 0;
-
-    unsigned long long num = strtoull(args, &end, 10);
-
-    if (end == args || *end != '\0') {
-        printf("Unknown args '%s'\n", args);
-        return 0;
-    }
-
-    if (args[0] == '-') {
-        printf("args should be unsigned integer\n");
-        return 0;
-    }
-
-    if (errno == ERANGE) {
-        printf("args out of range\n");
-        return 0;
-    }
-
-    cpu_exec((uint64_t)num);
+    cpu_exec(count);
     return 0;
 }
 
-// 寄存器在 nemu/src/isa/riscv32/reg.c
+// TODO[pa1.watchpoints]: w/d/info w; hook checking into cpu-exec.c.
+static int pending(const char* command) {
+    printf(
+        "LAB_TODO[pa1.watchpoints]: implement '%s' in "
+        "src/monitor/sdb/commands.c\n",
+        command);
+    return 0;
+}
+
 int cmd_info(char* args) {
-    if (args == NULL || *args == '\0') {
-        printf("Please input 'r' or 'w'\n");
-        return 0;
-    }
-
-    if (strcmp(args, "r") == 0) {
+    if (args && strcmp(args, "r") == 0) {
         isa_reg_display();
-    } else if (strcmp(args, "w") == 0) {
-        // todo
+    } else if (args && strcmp(args, "w") == 0) {
+        return pending("info w");
     } else {
-        printf("Unknown args '%s'\n", args);
+        puts("Usage: info r|w");
     }
     return 0;
 }
 
-// todo 目前还没有表达式求值，假定是EXPR只能是一个十六进制数
 int cmd_x(char* args) {
-    if (args == NULL || *args == '\0') {
-        printf("The command is like to x N EXPR\n");
+    uint64_t count;
+    char* text = parse_count(args, &count);
+    if (!text || !*text) {
+        puts("Usage: x N EXPR");
         return 0;
     }
+    bool ok;
+    word_t addr = expr(text, &ok);
+    if (!ok || count == 0) return 0;
 
-    if (args[0] == '-') {
-        printf("Unknown args '%s'\n", args);
-    }
-
-    char* token_n = strtok(args, " ");
-    char* token_expr = strtok(NULL, " ");
-    char* token_unexpt = strtok(NULL, " ");
-
-    if (token_expr == NULL || token_unexpt != NULL) {
-        printf("The command is like to x N EXPR\n");
+    const uint8_t* data = sdb_words(addr, count);
+    if (!data) {
+        printf("Memory range outside RAM at " FMT_WORD "\n", addr);
         return 0;
     }
-
-    if (token_n[0] == '-') {
-        printf("args should be unsigned integer\n");
-        return 0;
+    for (uint64_t i = 0; i < count; i++) {
+        uint32_t word;
+        memcpy(&word, data + i * sizeof(word), sizeof(word));
+        printf("0x%08" PRIx32 "%s", word,
+               (i % 4 == 3 || i + 1 == count) ? "\n" : "  ");
     }
-
-    char* end;
-    errno = 0;
-
-    uint64_t num_n = strtoull(token_n, &end, 10);
-
-    if (token_n == end || *end != '\0') {
-        printf("Unknown args '%s'\n", args);
-        return 0;
-    }
-
-    if(errno == ERANGE){
-        printf("args out of range\n");
-        return 0;
-    }
-
-    if (token_expr[0] == '-') {
-        printf("args should be unsigned integer\n");
-        return 0;
-    }
-
-    uint64_t num_expr = strtoull(token_expr, &end, 16);
-
-    if (end == token_expr || *end != '\0') {
-        printf("Invalid hexadecimal EXPR '%s'\n", token_expr);
-        return 0;
-    }
-    if (errno == ERANGE) {
-        printf("EXPR out of range\n");
-        return 0;
-    }
-
-    if(num_n == 0){
-        return 0;
-    }
-
-    if(num_n > UINT64_MAX >> 2){
-        printf("addr out of memory\n");
-        return 0;
-    }
-
-    uint64_t total_bytes = num_n << 2;
-
-    if(!in_pmem(num_expr) || !in_pmem(num_expr + total_bytes -1)){
-        printf("addr out of memory\n");
-        return 0;
-    }
-
-    uint32_t* addr = (uint32_t* )guest_to_host(num_expr);
-    if (addr == NULL) {
-        printf("addr out of memory\n");
-        return 0;
-    }
-
-    for (uint64_t i = 0; i < num_n; i++) {
-        uint32_t word = 0;
-        memcpy(&word, (const uint8_t*)addr + i * 4, sizeof(word));
-        printf("0x%08x%s", word, (i % 4 == 3 || i == num_n - 1) ? "\n" : "  ");
-    }
-
     return 0;
 }
 
-int cmd_p(char *args) {
-  bool success = false;
-  word_t val = expr(args, &success);
-
-  if (!success) {
-    printf("Invalid expression: %s\n", args ? args : "");
+int cmd_p(char* args) {
+    if (!args) {
+        puts("Usage: p EXPR");
+        return 0;
+    }
+    bool ok;
+    word_t value = expr(args, &ok);
+    if (ok) printf(FMT_WORD "\n", value);
     return 0;
-  }
-
-  printf("0x%08x (%u)\n", val, val);
-  return 0;
 }
-int cmd_w(char* args) { return pending("pa1.watchpoints", "w"); }
-int cmd_d(char* args) { return pending("pa1.watchpoints", "d"); }
+
+int cmd_w(char* args) { return pending("w"); }
+int cmd_d(char* args) { return pending("d"); }

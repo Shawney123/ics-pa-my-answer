@@ -1,172 +1,82 @@
 #include "token.h"
+#include "sdb.h"
 
-/* We use the POSIX regex functions to process regular expressions.
- * Type 'man regex' for more information about POSIX regex functions.
- */
+#include <debug.h>
+#include <macro.h>
 #include <regex.h>
+#include <stdio.h>
+#include <string.h>
 
-static struct rule {
+static const struct {
     const char* regex;
-    int token_type;
+    int type;
 } rules[] = {
-
-    /* TODO: Add more rules.
-     * Pay attention to the precedence level of different rules.
-     */
-
-    {" +", TK_NOTYPE},  // spaces
-    {"==", TK_EQ},      // equal
-    {"!=", TK_NE},      // not equal
-    {"&&", AND},        // and
-
-     {"0[xX](0|[1-9a-fA-F][0-9a-fA-F]{0,29})",HEX},     // hex
-    {"0|[1-9][0-9]{0,31}", DEC},                                     // dec
-    {"\\$((\\$0)|(ra|sp|gp|tp|pc|s[0-9]|s1[01]|t[0-6]|a[0-7]))", REG},  // reg
-
-    {"\\+", '+'},  // plus
-    {"-", '-'},    // sub
-    {"\\*", '*'},  // mul or reference
-    {"/", '/'},    // div
-
-    {"\\(", '('},  // lbra
-    {"\\)", ')'},  // rbra
-
+    {"^[[:space:]]+", TK_NOTYPE},
+    {"^==", TK_EQ},
+    {"^!=", TK_NE},
+    {"^&&", TK_AND},
+    {"^0[xX][[:xdigit:]]+", TK_HEX},
+    {"^[0-9]+", TK_DEC},
+    {"^\\$(\\$0|[[:alnum:]_]+)", TK_REG},
+    {"^\\+", '+'},
+    {"^-", '-'},
+    {"^\\*", '*'},
+    {"^/", '/'},
+    {"^\\(", '('},
+    {"^\\)", ')'},
 };
 
-#define NR_REGEX ARRLEN(rules)
+static regex_t re[ARRLEN(rules)];
+Token tokens[EXPR_MAX_TOKENS];
+int nr_token;
 
-static regex_t re[NR_REGEX] = {};
-
-/* Rules are used for many times.
- * Therefore we compile them only once before any usage.
- 在初始化建议调试器时也跟着初始化了 见 nemu/src/monitor/sdb/sdb.c
- */
-void init_regex() {
-    int i;
-    char error_msg[128];
-    int ret;
-
-    for (i = 0; i < NR_REGEX; i++) {
-        ret = regcomp(&re[i], rules[i].regex, REG_EXTENDED);
+void init_regex(void) {
+    for (int i = 0; i < ARRLEN(rules); i++) {
+        int ret = regcomp(&re[i], rules[i].regex, REG_EXTENDED);
         if (ret != 0) {
-            regerror(ret, &re[i], error_msg, 128);
-            panic("regex compilation failed: %s\n%s", error_msg,
-                  rules[i].regex);
+            char error[128];
+            regerror(ret, &re[i], error, sizeof(error));
+            panic("regex compilation failed: %s\n%s", error, rules[i].regex);
         }
     }
 }
 
-Token tokens[EXPR_MAX_TOKENS] = {};
-int nr_token = 0;
-
-bool make_token(char* e) {
-    int position = 0;
-    int i;
-    regmatch_t pmatch;
-
+bool make_token(const char* e) {
     nr_token = 0;
-
-    while (e[position] != '\0') {
-        /* Try all rules one by one. */
-        for (i = 0; i < NR_REGEX; i++) {
-            if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 &&
-                pmatch.rm_so == 0) {  // 开始偏移为0，也是就匹配必须从这个子串的第一个字符开始
-                char* substr_start = e + position;
-                int substr_len = pmatch.rm_eo;
-
-                Log("match rules[%d] = \"%s\" at position %d with len %d: %.*s",
-                    i, rules[i].regex, position, substr_len, substr_len,
-                    substr_start);
-
-                position += substr_len;
-
-                // 当前 re[i] 匹配成功了，于是跳到rules[i]去处理子串
-                switch (rules[i].token_type) {
-                    case TK_NOTYPE:
-                        break;
-                    case TK_EQ:
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token].type = TK_EQ;
-                        nr_token++;
-                        break;
-                    case TK_NE:
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token].type = TK_NE;
-                        nr_token++;
-                        break;
-                    case AND:
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token].type = AND;
-                        nr_token++;
-                        break;
-                    case DEC:
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token++].type = DEC;
-                        break;
-                    case HEX:
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token].type = HEX;
-                        nr_token++;
-                        break;
-                    case REG:
-                        // 跳过 `$`
-                        strncpy(tokens[nr_token].str, substr_start + 1,
-                                substr_len - 1);
-                        tokens[nr_token].str[substr_len - 1] = '\0';
-                        tokens[nr_token].type = REG;
-                        nr_token++;
-                        break;
-                    case '+':
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token++].type = '+';
-                        break;
-                    case '-':
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token++].type = '-';
-                        break;
-                    case '*':
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token++].type = '*';
-                        break;
-                    case '/':
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token++].type = '/';
-                        break;
-                    case '(':
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token++].type = '(';
-                        break;
-                    case ')':
-                        strncpy(tokens[nr_token].str, substr_start, substr_len);
-                        tokens[nr_token].str[substr_len] = '\0';
-                        tokens[nr_token++].type = ')';
-                        break;
-                    default:
-                        Log("Unknown token!");
-                        break;
-                }
-                // 找到 token ,跳出循环
-                break;
-            }
+    const char* cursor = e;
+    while (*cursor) {
+        regmatch_t match;
+        int i = 0;
+        while (i < ARRLEN(rules) &&
+               regexec(&re[i], cursor, 1, &match, 0) != 0) {
+            i++;
         }
-
-        // 子串不匹配 i 才会等于 NR_REGEX
-        if (i == NR_REGEX) {
-            printf("no match at position %d\n%s\n%*.s^\n", position, e,
-                   position, "");
+        if (i == ARRLEN(rules)) {
+            printf("Unexpected character at position %td: '%c'\n", cursor - e,
+                   *cursor);
             return false;
         }
-    }
 
+        const char* start = cursor;
+        cursor += match.rm_eo;
+        int type = rules[i].type;
+        if (type == TK_NOTYPE) continue;
+        if (type == TK_REG) start++;  // 寄存器名交给 ISA 检查，去掉前缀 '$'。
+
+        size_t len = cursor - start;
+        if (nr_token == EXPR_MAX_TOKENS) {
+            printf("Expression exceeds %d tokens\n", EXPR_MAX_TOKENS);
+            return false;
+        }
+        Token* token = &tokens[nr_token];
+        if (len >= sizeof(token->str)) {
+            printf("Token too long at position %td\n", start - e);
+            return false;
+        }
+        token->type = type;
+        memcpy(token->str, start, len);
+        token->str[len] = '\0';
+        nr_token++;
+    }
     return true;
 }
