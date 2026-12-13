@@ -1,0 +1,12 @@
+{
+  "projects": [
+    {
+      "name": "nanos-lite",
+      "path": "nanos-lite",
+      "repository": "NJU-ProjectN/nanos-lite",
+      "ref": "ics2021",
+      "commit": "2a141760e31be246a7316942293a97873925bc2f",
+      "sha256": "ef8f89231b92cb716e6f8880df0ed4557ccb62c8886da1740ce94536dbd5676e"
+    }
+  ]
+}

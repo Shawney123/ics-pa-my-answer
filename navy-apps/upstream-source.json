@@ -1,0 +1,28 @@
+{
+  "projects": [
+    {
+      "name": "navy-apps",
+      "path": "navy-apps",
+      "repository": "NJU-ProjectN/navy-apps",
+      "ref": "ics2024",
+      "commit": "d12fc38844a909502e9270686c04a577a0b85526",
+      "sha256": "d1458db52a84142c5dc2343aab032cb802255928afad5f54a5cb666064ce83b5"
+    },
+    {
+      "name": "newlib",
+      "path": "navy-apps/libs/libc",
+      "repository": "NJU-ProjectN/newlib-navy",
+      "ref": "HEAD",
+      "commit": "6bda096a6cb15f92be7c15c60e3d7b8b572d4e93",
+      "sha256": "97a33c4ec310537dd7fe337ae04b7ae2a05432dacc129f091d18453477b32029"
+    },
+    {
+      "name": "compiler-rt",
+      "path": "navy-apps/libs/compiler-rt/repo",
+      "repository": "NJU-ProjectN/compiler-rt",
+      "ref": "HEAD",
+      "commit": "f2167c8044f8eb250efe5b0284978e77a15f1541",
+      "sha256": "f0f3027d6e58e3bb7ab2044ce5e625ff658e332a2a33c63a0f9883de32f612a4"
+    }
+  ]
+}
