@@ -20,50 +20,53 @@
 #include <assert.h>
 #include <string.h>
 
-// this should be enough
-static char buf[65536] = {};
-static char code_buf[65536 + 128] = {}; // a little larger than `buf`
-static char *code_format =
-"#include <stdio.h>\n"
-"int main() { "
-"  unsigned result = %s; "
-"  printf(\"%%u\", result); "
-"  return 0; "
-"}";
+#include <unistd.h>
 
-static void gen_rand_expr() {
-  buf[0] = '\0';
+static void gen(FILE *out, unsigned depth) {
+  if (!depth || rand() % 4 == 0) {
+    fprintf(out, "%uu", (unsigned)rand());
+    return;
+  }
+  int wrap = rand() % 2;
+  if (wrap) fputc('(', out);
+  gen(out, depth - 1);
+  char op = "+-*/"[rand() % 4];
+  fprintf(out, " %c ", op);
+  if (op == '/') fprintf(out, "%du", rand() % 100 + 1);
+  else gen(out, depth - 1);
+  if (wrap) fputc(')', out);
 }
 
 int main(int argc, char *argv[]) {
-  int seed = time(0);
+  unsigned seed = argc > 2 ? strtoul(argv[2], NULL, 0) : time(NULL);
   srand(seed);
   int loop = 1;
   if (argc > 1) {
     sscanf(argv[1], "%d", &loop);
   }
-  int i;
-  for (i = 0; i < loop; i ++) {
-    gen_rand_expr();
-
-    sprintf(code_buf, code_format, buf);
-
-    FILE *fp = fopen("/tmp/.code.c", "w");
-    assert(fp != NULL);
-    fputs(code_buf, fp);
-    fclose(fp);
-
-    int ret = system("gcc /tmp/.code.c -o /tmp/.expr");
-    if (ret != 0) continue;
-
-    fp = popen("/tmp/.expr", "r");
-    assert(fp != NULL);
-
-    int result;
-    ret = fscanf(fp, "%d", &result);
-    pclose(fp);
-
-    printf("%u %s\n", result, buf);
+  char dir[] = "/tmp/gen-expr-XXXXXX";
+  if (!mkdtemp(dir) || chdir(dir)) return 1;
+  FILE *src = fopen("oracle.c", "w");
+  if (!src) return 1;
+  fputs("#include <stdio.h>\nint main(void) {\n", src);
+  for (int i = 0; i < loop; i++) {
+    char *text = NULL;
+    size_t len = 0;
+    FILE *stream = open_memstream(&text, &len);
+    assert(stream);
+    gen(stream, 3);
+    fclose(stream);
+    fprintf(src, "printf(\"%%u %%s\\n\", %s, ", text);
+    fputc('"', src);
+    for (size_t j = 0; j < len; j++) if (text[j] != 'u') fputc(text[j], src);
+    fputs("\");\n", src);
+    free(text);
   }
-  return 0;
+  fputs("return 0; }\n", src);
+  fclose(src);
+  int status = system("cc -Wall -Werror oracle.c -o oracle && ./oracle");
+  unlink("oracle.c");
+  unlink("oracle");
+  rmdir(dir);
+  return status != 0;
 }
