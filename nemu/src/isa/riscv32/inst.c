@@ -17,6 +17,7 @@
 #include <cpu/cpu.h>
 #include <cpu/ifetch.h>
 #include <cpu/decode.h>
+#include <trace.h>
 
 #define R(i) gpr(i)
 #define Mr vaddr_read
@@ -130,6 +131,12 @@ static int decode_exec(Decode *s) {
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
   INSTPAT("??????? ????? ????? ??? ????? ????? ??", inv    , N, INV(s->pc));
   INSTPAT_END();
+
+#ifdef CONFIG_TARGET_NATIVE_ELF
+  uint32_t inst = s->isa.inst, op = inst & 127, rd = BITS(inst, 11, 7);
+  if ((op == 0x6f || op == 0x67) && (rd == 1 || rd == 5)) trace_jump(s->pc, s->dnpc, false);
+  if (inst == 0x8067 || inst == 0x28067) trace_jump(s->pc, s->dnpc, true);
+#endif
 
   R(0) = 0; // reset $zero to 0
 
