@@ -3,7 +3,9 @@
 
 /* Uncomment these macros to enable corresponding functionality. */
 #define HAS_CTE
-//#define HAS_VME
+#ifdef __riscv
+#define HAS_VME
+#endif
 #define MULTIPROGRAM
 //#define TIME_SHARING
 

@@ -29,6 +29,14 @@ Context *context_uload(PCB *p, const char *path, char **argv, char **envp) {
   // Save the old image's strings before loading a replacement executable.
   char *base = new_page(STACK_SIZE / PGSIZE);
   uintptr_t top = (uintptr_t)base + STACK_SIZE;
+  uintptr_t delta = 0;
+#ifdef HAS_VME
+  AddrSpace next;
+  protect(&next);
+  delta = (uintptr_t)next.area.end - top;
+  for (uintptr_t page = (uintptr_t)base; page < top; page += PGSIZE)
+    map(&next, (void *)(page + delta), (void *)page, MMAP_READ | MMAP_WRITE);
+#endif
   uintptr_t sp = top, pointers[128];
   int count = 1;
   for (int i = 0; i < 2; i++) {
@@ -38,17 +46,26 @@ Context *context_uload(PCB *p, const char *path, char **argv, char **envp) {
       if (count >= LENGTH(pointers) - 2 || n > sp - (uintptr_t)base - sizeof(pointers) - 16) return NULL;
       sp -= n;
       memcpy((void *)sp, *v++, n);
-      pointers[count++] = sp;
+      pointers[count++] = sp + delta;
     }
     if (!i) pointers[0] = count - 1;
     pointers[count++] = 0;
   }
   sp = ROUNDDOWN(sp - count * sizeof(uintptr_t), 16);
   memcpy((void *)sp, pointers, count * sizeof(uintptr_t));
+#ifdef HAS_VME
+  AddrSpace old = p->as;
+  p->as = next;
+#endif
   uintptr_t entry = loader(p, path);
-  if (!entry) return NULL;
+  if (!entry) {
+#ifdef HAS_VME
+    p->as = old;
+#endif
+    return NULL;
+  }
   p->cp = ucontext(&p->as, RANGE(p->stack, p->stack + STACK_SIZE), (void *)entry);
-  p->cp->gpr[2] = p->cp->GPRx = sp;
+  p->cp->gpr[2] = p->cp->GPRx = sp + delta;
   return p->cp;
 }
 

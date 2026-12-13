@@ -41,7 +41,7 @@ DST_DIR   = $(WORK_DIR)/build/$(ISA)
 $(shell mkdir -p $(DST_DIR))
 
 ### Compilation targets (application or archive)
-APP     ?= $(WORK_DIR)/build/$(NAME)-$(ISA)
+APP     ?= $(WORK_DIR)/build/$(NAME)-$(ISA)$(if $(VME),-vme)
 ARCHIVE  = $(WORK_DIR)/build/$(NAME)-$(ISA).a
 
 

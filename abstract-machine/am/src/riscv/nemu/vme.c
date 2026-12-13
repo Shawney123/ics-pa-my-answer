@@ -83,6 +83,7 @@ void map(AddrSpace* as, void* va, void* pa, int prot) {
 
 Context* ucontext(AddrSpace* as, Area kstack, void* entry) {
     Context *c = kcontext(kstack, (void (*)(void *))entry, NULL);
+    c->gpr[0] = (uintptr_t)kstack.end;
     c->pdir = as->ptr;
     return c;
 }

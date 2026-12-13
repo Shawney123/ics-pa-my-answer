@@ -40,10 +40,22 @@ f(30) f(31)
 .align 3
 .globl __am_asm_trap
 __am_asm_trap:
+  # mscratch holds the kernel stack top in user code, zero in the kernel.
+  csrrw sp, mscratch, sp
+  bnez sp, 1f
+  csrrw sp, mscratch, sp
+1:
   addi sp, sp, -CONTEXT_SIZE
 
   MAP(REGS, PUSH)
+  csrrw t1, mscratch, zero
   addi t0, sp, CONTEXT_SIZE
+  # x0 has no saved value: use its slot for the next mscratch.
+  STORE zero, 0(sp)
+  beqz t1, 2f
+  STORE t0, 0(sp)
+  mv t0, t1
+2:
   STORE t0, OFFSET_SP(sp)
 
   csrr t0, mcause
@@ -67,6 +79,8 @@ __am_asm_trap:
   LOAD t2, OFFSET_EPC(sp)
   csrw mstatus, t1
   csrw mepc, t2
+  LOAD t0, 0(sp)
+  csrw mscratch, t0
 
   MAP(REGS, POP)
 
