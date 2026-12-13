@@ -32,11 +32,15 @@ static uint64_t g_timer = 0; // unit: us
 static bool g_print_step = false;
 
 #ifdef CONFIG_ITRACE
-static char history[16][sizeof(((Decode *)0)->logbuf)];
+static Decode history[16];
 static unsigned cursor, used;
+static void format_inst(Decode *s);
 static void dump_history(void) {
-  for (unsigned i = used; i; i--)
-    fprintf(stderr, "%s %s\n", i == 1 ? "-->" : "   ", history[(cursor - i) % 16]);
+  for (unsigned i = used; i; i--) {
+    Decode *s = &history[(cursor - i) % 16];
+    format_inst(s);
+    fprintf(stderr, "%s %s\n", i == 1 ? "-->" : "   ", s->logbuf);
+  }
 }
 #endif
 
@@ -56,6 +60,19 @@ static void exec_once(Decode *s, vaddr_t pc) {
   isa_exec_once(s);
   cpu.pc = s->dnpc;
 #ifdef CONFIG_ITRACE
+  Decode *slot = &history[cursor++ % 16];
+  slot->pc = s->pc;
+  slot->snpc = s->snpc;
+  slot->isa = s->isa;
+  if (used < 16) used++;
+  extern FILE *log_fp;
+  bool log_enable(void);
+  if (g_print_step || (log_fp && log_enable())) format_inst(s);
+#endif
+}
+
+#ifdef CONFIG_ITRACE
+static void format_inst(Decode *s) {
   char *p = s->logbuf;
   p += snprintf(p, sizeof(s->logbuf), FMT_WORD ":", s->pc);
   int ilen = s->snpc - s->pc;
@@ -78,10 +95,8 @@ static void exec_once(Decode *s, vaddr_t pc) {
   void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
   disassemble(p, s->logbuf + sizeof(s->logbuf) - p,
       MUXDEF(CONFIG_ISA_x86, s->snpc, s->pc), (uint8_t *)&s->isa.inst, ilen);
-  strcpy(history[cursor++ % 16], s->logbuf);
-  if (used < 16) used++;
-#endif
 }
+#endif
 
 static void execute(uint64_t n) {
   Decode s;
