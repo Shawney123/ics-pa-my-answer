@@ -40,20 +40,11 @@ int cmd_si(char* args) {
     return 0;
 }
 
-// TODO[pa1.watchpoints]: w/d/info w; hook checking into cpu-exec.c.
-static int pending(const char* command) {
-    printf(
-        "LAB_TODO[pa1.watchpoints]: implement '%s' in "
-        "src/monitor/sdb/commands.c\n",
-        command);
-    return 0;
-}
-
 int cmd_info(char* args) {
     if (args && strcmp(args, "r") == 0) {
         isa_reg_display();
     } else if (args && strcmp(args, "w") == 0) {
-        return pending("info w");
+        list_wp();
     } else {
         puts("Usage: info r|w");
     }
@@ -96,5 +87,15 @@ int cmd_p(char* args) {
     return 0;
 }
 
-int cmd_w(char* args) { return pending("w"); }
-int cmd_d(char* args) { return pending("d"); }
+int cmd_w(char* args) {
+    if (args) add_wp(args);
+    else puts("Usage: w EXPR");
+    return 0;
+}
+int cmd_d(char* args) {
+    uint64_t id;
+    char* rest = parse_count(args, &id);
+    if (rest && !*rest) delete_wp(id);
+    else puts("Usage: d N");
+    return 0;
+}

@@ -21,7 +21,8 @@ typedef struct watchpoint {
   int NO;
   struct watchpoint *next;
 
-  /* TODO: Add more members if necessary */
+  char *text;
+  word_t value;
 
 } WP;
 
@@ -39,5 +40,52 @@ void init_wp_pool() {
   free_ = wp_pool;
 }
 
-/* TODO: Implement the functionality of watchpoint */
+void add_wp(char *text) {
+  if (!free_) { puts("Watchpoint pool full"); return; }
+  bool ok;
+  word_t value = expr(text, &ok);
+  if (!ok) return;
+  WP *wp = free_;
+  wp->text = strdup(text);
+  if (!wp->text) { perror("strdup"); return; }
+  wp->value = value;
+  free_ = wp->next;
+  wp->next = head;
+  head = wp;
+  printf("Watchpoint %d: %s\n", wp->NO, text);
+}
+
+void delete_wp(uint64_t id) {
+  WP **link = &head;
+  while (*link && (*link)->NO != id) link = &(*link)->next;
+  WP *wp = *link;
+  if (!wp) { puts("Unknown watchpoint"); return; }
+  *link = wp->next;
+  free(wp->text);
+  wp->next = free_;
+  free_ = wp;
+}
+
+void list_wp(void) {
+  for (WP *wp = head; wp; wp = wp->next)
+    printf("%d: %s = " FMT_WORD "\n", wp->NO, wp->text, wp->value);
+}
+
+bool check_wp(void) {
+  bool stop = false;
+  for (WP *wp = head; wp; wp = wp->next) {
+    bool ok;
+    word_t value = expr(wp->text, &ok);
+    if (!ok) {
+      printf("Watchpoint %d cannot evaluate %s\n", wp->NO, wp->text);
+      stop = true;
+    } else if (value != wp->value) {
+      printf("Watchpoint %d: %s old=" FMT_WORD " new=" FMT_WORD "\n",
+             wp->NO, wp->text, wp->value, value);
+      wp->value = value;
+      stop = true;
+    }
+  }
+  return stop;
+}
 
