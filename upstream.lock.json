@@ -11,8 +11,8 @@
       "path": "nemu",
       "repository": "Shawney123/nemu",
       "ref": "main",
-      "commit": "c6d764e3216cdaf1edb56a64be038873b17bf187",
-      "sha256": "7407d41ed6bbe6c4f9856cb6bdf365f97fd438ef055b301828b39e9739dcd0ee",
+      "commit": "b9741022b386559209aebbcf6ed67a0dfca45dab",
+      "sha256": "cb459dc2e86a0eabd4518b646b0fe21ae247ab009d6ff69683cd0ae8e4f2264c",
       "upstream": {
         "repository": "NJU-ProjectN/nemu",
         "ref": "ics2024",
@@ -27,8 +27,8 @@
       "path": "abstract-machine",
       "repository": "Shawney123/abstract-machine",
       "ref": "main",
-      "commit": "43b8bcd972c80822306e8ee9b32b6d0499274904",
-      "sha256": "440eae63627461206c9e81f3db685238d49d53155de582159d33758f3a036e49",
+      "commit": "78116a3e4a45d2fc45abea6a08e86c0a0a3dcae1",
+      "sha256": "381fb1e5c35e8c183bf6414abfc377ed5713b961025a371eebdc984c2f467320",
       "upstream": {
         "repository": "NJU-ProjectN/abstract-machine",
         "ref": "ics2024",
@@ -91,8 +91,8 @@
       "path": "fceux-am",
       "repository": "Shawney123/fceux-am",
       "ref": "main",
-      "commit": "be92691952babb51f80b90cfb19c9a8b04859d0c",
-      "sha256": "356170fe0c5312df5772e64cd737b29dc2bd2f74499a6b445ec8c7c300ba8ab7",
+      "commit": "d9bf9322784478d174d95fcc7c286a536178efd9",
+      "sha256": "1be6e625520e0f0997012ffdb635353e87dd6ce87b27b6ea4789c2e06302a343",
       "upstream": {
         "repository": "NJU-ProjectN/fceux-am",
         "ref": "ics2021",

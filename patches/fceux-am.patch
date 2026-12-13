@@ -31,3 +31,23 @@
 -!nes/rom/README.md
 -!.gitignore
 +nes/rom/*.nes
+diff --git a/src/fceu.h b/src/fceu.h
+index be16174..f2e8486 100644
+--- a/src/fceu.h
++++ b/src/fceu.h
+@@ -98 +98 @@ extern int dendy;
+-typedef struct {
++typedef struct FCEUS {
+diff --git a/src/ines.cpp b/src/ines.cpp
+index b4977e6..ce0da8a 100644
+--- a/src/ines.cpp
++++ b/src/ines.cpp
+@@ -844,8 +843,0 @@ int iNESLoad(const char *name, FCEUFILE *fp, int OverwriteVidMode) {
+-	{
+-		int x;
+-		uint64 partialmd5 = 0;
+-
+-		for (x = 0; x < 8; x++) {
+-			partialmd5 |= (uint64)iNESCart.MD5[7 - x] << (x * 8);
+-		}
+-	}
