@@ -21,15 +21,38 @@ size_t serial_write(const void *buf, size_t offset, size_t len) {
 }
 
 size_t events_read(void *buf, size_t offset, size_t len) {
-  return 0;
+  MULTIPROGRAM_YIELD();
+  AM_INPUT_KEYBRD_T key = io_read(AM_INPUT_KEYBRD);
+  if (!key.keycode || !len) return 0;
+  int n = snprintf(buf, len, "k%s %s\n", key.keydown ? "d" : "u", keyname[key.keycode]);
+  return n < len ? n : len - 1;
 }
 
 size_t dispinfo_read(void *buf, size_t offset, size_t len) {
-  return 0;
+  AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
+  char info[64];
+  int n = snprintf(info, sizeof(info), "WIDTH : %d\nHEIGHT : %d\n", cfg.width, cfg.height);
+  if (offset >= n) return 0;
+  if (len > n - offset) len = n - offset;
+  memcpy(buf, info + offset, len);
+  return len;
 }
 
 size_t fb_write(const void *buf, size_t offset, size_t len) {
-  return 0;
+  MULTIPROGRAM_YIELD();
+  int width = io_read(AM_GPU_CONFIG).width;
+  if ((offset | len) & 3) return -1;
+  size_t pos = offset / 4, left = len / 4;
+  const uint32_t *src = buf;
+  while (left) {
+    size_t n = width - pos % width;
+    if (n > left) n = left;
+    io_write(AM_GPU_FBDRAW, pos % width, pos / width, (void *)src, n, 1, n == left);
+    pos += n;
+    src += n;
+    left -= n;
+  }
+  return len;
 }
 
 void init_device() {
