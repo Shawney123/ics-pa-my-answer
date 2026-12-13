@@ -11,12 +11,14 @@ void assert_fail_msg(void) {}
 static unsigned calls;
 static uint64_t steps;
 static unsigned displayed;
+static unsigned listed;
 static uint32_t memory[] = {0x1234abcd, 0x89abcdef, 0x31415926, 0x27182818};
 void cpu_exec(uint64_t n) {
     calls++;
     steps = n;
 }
 void isa_reg_display(void) { displayed++; }
+void list_wp(void) { listed++; }
 uint8_t* guest_to_host(paddr_t addr) {
     assert(addr >= CONFIG_MBASE && addr - CONFIG_MBASE < sizeof(memory));
     return (uint8_t*)memory + (addr - CONFIG_MBASE);
@@ -68,6 +70,10 @@ int main(void) {
     EXPECT_EQ("info（缺参数）→ 调用次数保持 1", displayed, 1);
     report_equal(invoke(cmd_info, "invalid"), 0);
     EXPECT_EQ("info invalid → 调用次数保持 1", displayed, 1);
+    EXPECT_EQ("非 info w 命令 → 不列出监视点", listed, 0);
+    report_equal(invoke(cmd_info, "w"), 0);
+    EXPECT_EQ("info w → list_wp 调用次数", listed, 1);
+    EXPECT_EQ("info w → 不重复显示寄存器", displayed, 1);
 #elif defined(CASE_x)
     char args[80];
     snprintf(args, sizeof(args), "2 0x%llx", (unsigned long long)CONFIG_MBASE);
