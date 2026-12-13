@@ -8,6 +8,10 @@ Context* __am_irq_handle(Context* c) {
     if (user_handler) {
         Event ev = {0};
         switch (c->mcause) {
+            case 11:
+                c->mepc += 4;
+                ev.event = c->GPR1 == (uintptr_t)-1 ? EVENT_YIELD : EVENT_SYSCALL;
+                break;
             default:
                 ev.event = EVENT_ERROR;
                 break;
@@ -32,7 +36,15 @@ bool cte_init(Context* (*handler)(Event, Context*)) {
     return true;
 }
 
-Context* kcontext(Area kstack, void (*entry)(void*), void* arg) { return NULL; }
+Context* kcontext(Area kstack, void (*entry)(void*), void* arg) {
+    Context* c = (Context*)kstack.end - 1;
+    memset(c, 0, sizeof(*c));
+    c->mepc = (uintptr_t)entry;
+    c->mstatus = 0x1880;
+    c->gpr[2] = (uintptr_t)kstack.end;
+    c->gpr[10] = (uintptr_t)arg;
+    return c;
+}
 
 void yield() {
 #ifdef __riscv_e
@@ -42,6 +54,13 @@ void yield() {
 #endif
 }
 
-bool ienabled() { return false; }
+bool ienabled() {
+    uintptr_t status;
+    asm volatile("csrr %0, mstatus" : "=r"(status));
+    return (status & 8) != 0;
+}
 
-void iset(bool enable) {}
+void iset(bool enable) {
+    if (enable) asm volatile("csrsi mstatus, 8" ::: "memory");
+    else asm volatile("csrci mstatus, 8" ::: "memory");
+}

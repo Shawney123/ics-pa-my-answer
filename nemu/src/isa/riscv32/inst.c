@@ -73,6 +73,30 @@ static word_t muldiv(int op, word_t a, word_t b) {
   }
 }
 
+static word_t *csr(unsigned id) {
+  switch (id) {
+    case 0x180: return &cpu.satp;
+    case 0x300: return &cpu.mstatus;
+    case 0x305: return &cpu.mtvec;
+    case 0x340: return &cpu.mscratch;
+    case 0x341: return &cpu.mepc;
+    case 0x342: return &cpu.mcause;
+    default: panic("unsupported CSR %x", id);
+  }
+}
+
+static void csr_op(uint32_t i) {
+  unsigned op = BITS(i, 14, 12), rs = BITS(i, 19, 15);
+  word_t *reg = csr(i >> 20), old = *reg, value = op & 4 ? rs : R(rs);
+  switch (op & 3) {
+    case 1: *reg = value; break;
+    case 2: *reg |= value; break;
+    case 3: *reg &= ~value; break;
+    default: INV(cpu.pc); return;
+  }
+  R(BITS(i, 11, 7)) = old;
+}
+
 static int decode_exec(Decode *s) {
   s->dnpc = s->snpc;
 
@@ -129,6 +153,11 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? 000 ????? 01000 11", sb     , S, Mw(src1 + imm, 1, src2));
 
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
+  INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, s->dnpc = isa_raise_intr(11, s->pc));
+  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret, N,
+          s->dnpc = cpu.mepc; cpu.mstatus = (cpu.mstatus & ~0x1808u) | ((cpu.mstatus & 128) >> 4) | 128);
+  INSTPAT("0001001 ????? ????? 000 00000 11100 11", sfence, N, (void)0);
+  INSTPAT("??????? ????? ????? ??? ????? 11100 11", csr, N, csr_op(s->isa.inst));
   INSTPAT("??????? ????? ????? ??? ????? ????? ??", inv    , N, INV(s->pc));
   INSTPAT_END();
 
