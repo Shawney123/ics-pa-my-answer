@@ -11,7 +11,7 @@ static void sh_printf(const char *format, ...) {
   va_start(ap, format);
   int len = vsnprintf(buf, 256, format, ap);
   va_end(ap);
-  term->write(buf, len);
+  if (len > 0) term->write(buf, len < 256 ? len : 255);
 }
 
 static void sh_banner() {
@@ -23,9 +23,31 @@ static void sh_prompt() {
 }
 
 static void sh_handle_cmd(const char *cmd) {
+  char line[256], *args[32] = {};
+  snprintf(line, sizeof(line), "%s", cmd);
+  int n = 0;
+  for (char *s = strtok(line, " \t\r\n"); s; s = strtok(NULL, " \t\r\n")) {
+    if (n == 31) { sh_printf("too many arguments\n"); return; }
+    args[n++] = s[0] == '$' ? getenv(s + 1) : s;
+    if (!args[n - 1]) args[n - 1] = (char *)"";
+  }
+  if (!n) return;
+  if (!strcmp(args[0], "echo")) {
+    for (int i = 1; i < n; i++) sh_printf("%s%s", i > 1 ? " " : "", args[i]);
+    sh_printf("\n");
+  } else if (!strcmp(args[0], "export")) {
+    char *eq = n == 2 ? strchr(args[1], '=') : NULL;
+    if (!eq || eq == args[1]) { sh_printf("usage: export NAME=value\n"); return; }
+    *eq = 0;
+    setenv(args[1], eq + 1, 1);
+  } else {
+    execvp(args[0], args);
+    sh_printf("cannot execute: %s\n", args[0]);
+  }
 }
 
 void builtin_sh_run() {
+  setenv("PATH", "/bin", 0);
   sh_banner();
   sh_prompt();
 

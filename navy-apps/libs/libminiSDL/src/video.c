@@ -4,15 +4,61 @@
 #include <string.h>
 #include <stdlib.h>
 
+static int clip(int *src, int *dst, int len, int srcmax, int dstmax) {
+  if (*src < 0) { *dst -= *src; len += *src; *src = 0; }
+  if (*dst < 0) { *src -= *dst; len += *dst; *dst = 0; }
+  if (len > srcmax - *src) len = srcmax - *src;
+  if (len > dstmax - *dst) len = dstmax - *dst;
+  return len > 0 ? len : 0;
+}
+
 void SDL_BlitSurface(SDL_Surface *src, SDL_Rect *srcrect, SDL_Surface *dst, SDL_Rect *dstrect) {
   assert(dst && src);
   assert(dst->format->BitsPerPixel == src->format->BitsPerPixel);
+  int sx = srcrect ? srcrect->x : 0, sy = srcrect ? srcrect->y : 0;
+  int dx = dstrect ? dstrect->x : 0, dy = dstrect ? dstrect->y : 0;
+  int w = clip(&sx, &dx, srcrect ? srcrect->w : src->w, src->w, dst->w);
+  int h = clip(&sy, &dy, srcrect ? srcrect->h : src->h, src->h, dst->h);
+  if (dstrect) *dstrect = (SDL_Rect){dx, dy, w, h};
+  int b = src->format->BytesPerPixel;
+  for (int i = 0; w && i < h; i++) {
+    int row = src == dst && dy > sy ? h - i - 1 : i;
+    memmove(dst->pixels + (dy + row) * dst->pitch + dx * b,
+            src->pixels + (sy + row) * src->pitch + sx * b, w * b);
+  }
 }
 
 void SDL_FillRect(SDL_Surface *dst, SDL_Rect *dstrect, uint32_t color) {
+  SDL_Rect r = dstrect ? *dstrect : (SDL_Rect){0, 0, dst->w, dst->h};
+  for (int y = r.y < 0 ? 0 : r.y; y < r.y + r.h && y < dst->h; y++) {
+    uint8_t *row = dst->pixels + y * dst->pitch;
+    for (int x = r.x < 0 ? 0 : r.x; x < r.x + r.w && x < dst->w; x++) {
+      if (dst->format->palette) row[x] = color;
+      else ((uint32_t *)row)[x] = color;
+    }
+  }
 }
 
 void SDL_UpdateRect(SDL_Surface *s, int x, int y, int w, int h) {
+  if (!w && !h) { x = y = 0; w = s->w; h = s->h; }
+  if (x < 0) { w += x; x = 0; }
+  if (y < 0) { h += y; y = 0; }
+  if (w > s->w - x) w = s->w - x;
+  if (h > s->h - y) h = s->h - y;
+  if (w <= 0 || h <= 0) return;
+  uint32_t *line = s->format->palette ? malloc(w * sizeof(*line)) : NULL;
+  for (int i = y; i < y + h; i++) {
+    uint8_t *row = s->pixels + i * s->pitch;
+    if (s->format->palette) {
+      assert(line);
+      for (int j = 0; j < w; j++) {
+        SDL_Color c = s->format->palette->colors[row[x + j]];
+        line[j] = (c.r << 16) | (c.g << 8) | c.b;
+      }
+    }
+    NDL_DrawRect(line ? line : (uint32_t *)row + x, x, i, w, 1);
+  }
+  free(line);
 }
 
 // APIs below are already implemented.
@@ -119,7 +165,15 @@ void SDL_SoftStretch(SDL_Surface *src, SDL_Rect *srcrect, SDL_Surface *dst, SDL_
     SDL_BlitSurface(src, &rect, dst, dstrect);
   }
   else {
-    assert(0);
+    for (int j = 0; j < dstrect->h; j++) {
+      int dy = dstrect->y + j, sy = y + j * h / dstrect->h;
+      if ((unsigned)dy >= dst->h || (unsigned)sy >= src->h) continue;
+      for (int i = 0; i < dstrect->w; i++) {
+        int dx = dstrect->x + i, sx = x + i * w / dstrect->w;
+        if ((unsigned)dx < dst->w && (unsigned)sx < src->w)
+          dst->pixels[dy * dst->pitch + dx] = src->pixels[sy * src->pitch + sx];
+      }
+    }
   }
 }
 
