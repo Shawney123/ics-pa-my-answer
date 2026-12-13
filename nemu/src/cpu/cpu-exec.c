@@ -107,6 +107,13 @@ static void execute(uint64_t n) {
     IFDEF(CONFIG_TARGET_NATIVE_ELF, if (nemu_state.state == NEMU_RUNNING && check_wp()) nemu_state.state = NEMU_STOP;);
     if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
+#if defined(CONFIG_ISA_riscv) && !defined(CONFIG_RV64) && defined(CONFIG_HAS_TIMER)
+    word_t irq = isa_query_intr();
+    if (irq != INTR_EMPTY) {
+      cpu.pc = isa_raise_intr(irq, cpu.pc);
+      IFDEF(CONFIG_DIFFTEST, ref_difftest_raise_intr(irq));
+    }
+#endif
   }
 }
 

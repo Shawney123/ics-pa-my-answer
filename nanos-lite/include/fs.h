@@ -9,6 +9,7 @@ enum {SEEK_SET, SEEK_CUR, SEEK_END};
 
 int fs_open(const char *, int, int);
 int fs_close(int);
+void fs_reset(unsigned id);
 size_t fs_read(int, void *, size_t);
 size_t fs_write(int, const void *, size_t);
 size_t fs_lseek(int, size_t, int);

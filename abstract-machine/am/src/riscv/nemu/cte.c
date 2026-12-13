@@ -11,6 +11,9 @@ Context* __am_irq_handle(Context* c) {
         __am_get_cur_as(c);
         Event ev = {0};
         switch (c->mcause) {
+            case 0x80000007u:
+                ev.event = EVENT_IRQ_TIMER;
+                break;
             case 11:
                 c->mepc += 4;
                 ev.event = c->GPR1 == (uintptr_t)-1 ? EVENT_YIELD : EVENT_SYSCALL;

@@ -7,7 +7,7 @@
 #define HAS_VME
 #endif
 #define MULTIPROGRAM
-//#define TIME_SHARING
+#define TIME_SHARING
 
 #include <am.h>
 #include <klib.h>

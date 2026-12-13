@@ -14,6 +14,10 @@
 ***************************************************************************************/
 
 #include <isa.h>
+#include <signal.h>
+
+volatile sig_atomic_t timer_pending;
 
 void dev_raise_intr() {
+  timer_pending = 1;
 }

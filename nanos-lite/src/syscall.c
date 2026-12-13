@@ -27,13 +27,7 @@ Context *do_syscall(Context *c) {
       c->GPRx = 0;
       break;
     }
-    case SYS_exit: {
-      if (batch) halt(a[1]);
-      char *argv[] = {"/bin/nterm", NULL};
-      Context *next = context_uload(current, argv[0], argv, NULL);
-      assert(next);
-      return next;
-    }
+    case SYS_exit: return finish_process(c, a[1]);
     case SYS_execve: {
       Context *next = context_uload(current, (char *)a[1], (char **)a[2], (char **)a[3]);
       if (next) return next;

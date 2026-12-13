@@ -15,6 +15,10 @@
 
 #include <isa.h>
 #include <trace.h>
+#ifdef CONFIG_HAS_TIMER
+#include <signal.h>
+extern volatile sig_atomic_t timer_pending;
+#endif
 
 word_t isa_raise_intr(word_t NO, vaddr_t epc) {
   cpu.mepc = epc;
@@ -25,5 +29,11 @@ word_t isa_raise_intr(word_t NO, vaddr_t epc) {
 }
 
 word_t isa_query_intr() {
+#ifdef CONFIG_HAS_TIMER
+  if ((cpu.mstatus & 8) && timer_pending) {
+    timer_pending = 0;
+    return 0x80000007u;
+  }
+#endif
   return INTR_EMPTY;
 }

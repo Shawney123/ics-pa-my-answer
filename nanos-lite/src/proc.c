@@ -12,6 +12,8 @@ void switch_boot_pcb() {
 }
 
 bool batch;
+static unsigned users, completed;
+static bool stress;
 
 static void worker(void *arg) {
   Log("kernel thread %s started", (char *)arg);
@@ -66,22 +68,48 @@ Context *context_uload(PCB *p, const char *path, char **argv, char **envp) {
   }
   p->cp = ucontext(&p->as, RANGE(p->stack, p->stack + STACK_SIZE), (void *)entry);
   p->cp->gpr[2] = p->cp->GPRx = sp + delta;
+  fs_reset(p->id);
   return p->cp;
 }
 
 void init_proc(const char *args) {
   switch_boot_pcb();
-  batch = args && *args == '/';
-  char *argv[] = {batch ? (char *)args : "/bin/nterm", NULL};
+  stress = args && !strcmp(args, "selftest");
+  batch = stress || (args && *args == '/');
+  char *argv[] = {stress ? "/bin/pa-test" : batch ? (char *)args : "/bin/nterm", NULL, NULL};
   char *envp[] = {"PATH=/bin", NULL};
   Log("Starting %s", argv[0]);
   context_kload(&pcb[0], worker, "background");
-  assert(context_uload(&pcb[1], argv[0], argv, envp));
-
+  users = stress || (args && !strcmp(args, "multi")) ? 2 : 1;
+  for (unsigned i = 1; i <= users; i++) {
+    pcb[i].id = i;
+    if (stress) argv[1] = i == 1 ? "A" : "B";
+    else if (i == 2) argv[0] = "/bin/hello";
+    assert(context_uload(&pcb[i], argv[0], argv, envp));
+  }
 }
 
 Context* schedule(Context *prev) {
   current->cp = prev;
-  current = current == &pcb[0] ? &pcb[1] : &pcb[0];
+  unsigned id = current == &pcb_boot ? users : current->id;
+  do {
+    id = (id + 1) % (users + 1);
+  } while (!pcb[id].cp);
+  current = &pcb[id];
   return current->cp;
+}
+
+Context *finish_process(Context *prev, int status) {
+  if (!batch) {
+    char *argv[] = {"/bin/nterm", NULL};
+    Context *next = context_uload(current, argv[0], argv, NULL);
+    assert(next);
+    return next;
+  }
+  if (stress) {
+    Log("process %d: timer preemptions=%d", current->id, current->ticks);
+    assert(current->ticks && !status);
+  }
+  if (status || ++completed == users) halt(status);
+  return schedule(NULL);
 }

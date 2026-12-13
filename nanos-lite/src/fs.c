@@ -1,4 +1,7 @@
 #include <fs.h>
+#ifdef HAS_VME
+#include <proc.h>
+#endif
 
 typedef size_t (*ReadFn) (void *buf, size_t offset, size_t len);
 typedef size_t (*WriteFn) (const void *buf, size_t offset, size_t len);
@@ -39,12 +42,22 @@ static Finfo file_table[] __attribute__((used)) = {
 };
 
 typedef struct { Finfo *file; size_t offset; } OpenFile;
-static OpenFile opened[64];
+static OpenFile tables[4][64];
+#ifdef HAS_VME
+#define opened tables[current ? current->id : 0]
+#else
+#define opened tables[0]
+#endif
+
+void fs_reset(unsigned id) {
+  memset(tables[id], 0, sizeof(tables[id]));
+  for (int i = 0; i <= FD_STDERR; i++) tables[id][i].file = &file_table[i];
+}
 
 void init_fs(void) {
   AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
   file_table[FD_FB].size = cfg.width * cfg.height * 4;
-  for (int i = 0; i <= FD_STDERR; i++) opened[i].file = &file_table[i];
+  for (int i = 0; i < LENGTH(tables); i++) fs_reset(i);
 }
 
 static OpenFile *lookup(int fd) {
