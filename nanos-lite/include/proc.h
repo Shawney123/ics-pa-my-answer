@@ -14,11 +14,13 @@ typedef union {
     // we do not free memory, so use `max_brk' to determine when to call _map()
     uintptr_t max_brk;
     unsigned id, ticks;
+    uint32_t *screen;
   };
 } PCB;
 
 extern PCB *current;
 extern bool batch;
+unsigned poll_foreground(unsigned foreground);
 Context *schedule(Context *prev);
 Context *finish_process(Context *prev, int status);
 Context *context_uload(PCB *p, const char *path, char **argv, char **envp);

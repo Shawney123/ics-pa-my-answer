@@ -14,6 +14,7 @@ void switch_boot_pcb() {
 bool batch;
 static unsigned users, completed;
 static bool stress;
+static unsigned foreground;
 
 static void worker(void *arg) {
   Log("kernel thread %s started", (char *)arg);
@@ -78,6 +79,19 @@ void init_proc(const char *args) {
   batch = stress || (args && *args == '/');
   char *argv[] = {stress ? "/bin/pa-test" : batch ? (char *)args : "/bin/nterm", NULL, NULL};
   char *envp[] = {"PATH=/bin", NULL};
+  if (args && !strcmp(args, "showcase")) {
+    const char *apps[] = {"/bin/hello", "/bin/menu", "/bin/nterm", "/bin/nterm"};
+    AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
+    for (unsigned i = 0; i < LENGTH(apps); i++) {
+      pcb[i].id = i;
+      argv[0] = (char *)apps[i];
+      assert(context_uload(&pcb[i], apps[i], argv, envp));
+      if (i) pcb[i].screen = new_page(ROUNDUP(cfg.vmemsz, PGSIZE) / PGSIZE);
+    }
+    foreground = 1;
+    Log("F1: menu, F2/F3: terminals, background: hello");
+    return;
+  }
   Log("Starting %s", argv[0]);
   context_kload(&pcb[0], worker, "background");
   users = stress || (args && !strcmp(args, "multi")) ? 2 : 1;
@@ -91,6 +105,22 @@ void init_proc(const char *args) {
 
 Context* schedule(Context *prev) {
   current->cp = prev;
+  if (foreground) {
+    // Four foreground slices for each background slice. Poll even if the
+    // current application never reads /dev/events.
+    static unsigned slices;
+    unsigned next = poll_foreground(foreground);
+    if (next != foreground) {
+      foreground = next;
+      slices = 0;
+      AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
+      io_write(AM_GPU_FBDRAW, 0, 0, pcb[next].screen, cfg.width, cfg.height, true);
+      Log("foreground F%d", next);
+    }
+    current = &pcb[slices++ == 4 ? 0 : foreground];
+    if (slices == 5) slices = 0;
+    return current->cp;
+  }
   unsigned id = current == &pcb_boot ? users : current->id;
   do {
     id = (id + 1) % (users + 1);
