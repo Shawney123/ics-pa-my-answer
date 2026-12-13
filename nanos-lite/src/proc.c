@@ -24,7 +24,8 @@ void init_proc() {
 
   Log("Initializing processes...");
 
-  // load program here
+  void naive_uload(PCB *, const char *);
+  naive_uload(NULL, "/bin/dummy");
 
 }
 
