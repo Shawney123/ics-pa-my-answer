@@ -14,7 +14,9 @@
 #**************************************************************************************/
 
 # Resolve from this Makefile, not shell startup files.
-NEMU_HOME ?= $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+ifndef NEMU_HOME
+NEMU_HOME := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+endif
 AM_HOME ?= $(abspath $(NEMU_HOME)/../abstract-machine)
 
 # Sanity check
