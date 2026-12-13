@@ -2,12 +2,17 @@
 #define NEMU_SDB_TOKEN_H
 #include <common.h>
 
+// 因为拓展ASCII码有256个，所以从256开始
 enum {
     TK_NOTYPE = 256,
     TK_EQ,
-
-    /* TODO: Add more token types */
-
+    TK_NE,
+    DEC,
+    HEX,
+    REG,
+    MUL,
+    REF,
+    AND,
 };
 
 typedef struct token {

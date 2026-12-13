@@ -158,6 +158,17 @@ int cmd_x(char* args) {
     return 0;
 }
 
-int cmd_p(char* args) { return pending("pa1.expr", "p"); }
+int cmd_p(char *args) {
+  bool success = false;
+  word_t val = expr(args, &success);
+
+  if (!success) {
+    printf("Invalid expression: %s\n", args ? args : "");
+    return 0;
+  }
+
+  printf("0x%08x (%u)\n", val, val);
+  return 0;
+}
 int cmd_w(char* args) { return pending("pa1.watchpoints", "w"); }
 int cmd_d(char* args) { return pending("pa1.watchpoints", "d"); }
