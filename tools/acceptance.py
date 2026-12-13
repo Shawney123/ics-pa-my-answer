@@ -222,8 +222,6 @@ class Runner:
     @staticmethod
     def require(condition, message):
         if not condition:
-            if "@@PA:INPUT\t" not in result.stdout:
-                self.event("ACTUAL", clean_output(result.stdout) or "（无输出）")
             raise CheckFailure(message)
 
     def expression(self, case):
