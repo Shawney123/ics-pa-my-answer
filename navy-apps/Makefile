@@ -178,7 +178,7 @@ $(CLEAN_ALL):
 
 ### Build fsimg and ramdisk for Nanos-lite
 APPS = nterm menu
-TESTS = dummy hello file-test event-test exec-test cpp-test
+TESTS = dummy hello file-test event-test exec-test cpp-test pa-test
 
 fsimg: $(addprefix apps/, $(APPS)) $(addprefix tests/, $(TESTS))
 	@set -e; for t in $^; do $(MAKE) -s -C $(NAVY_HOME)/$$t install; done
