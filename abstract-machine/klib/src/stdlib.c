@@ -32,7 +32,12 @@ void* malloc(size_t size) {
     // Therefore do not call panic() here, else it will yield a dead recursion:
     //   panic() -> putchar() -> (glibc) -> malloc() -> panic()
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
-    panic("Not implemented");
+    static uintptr_t next_byte;
+    if (!next_byte) next_byte = ROUNDUP((uintptr_t)heap.start, 16);
+    uintptr_t start = next_byte;
+    if (size > (uintptr_t)heap.end - start) return NULL;
+    next_byte += ROUNDUP(size, 16);
+    return memset((void*)start, 0, size);
 #endif
     return NULL;
 }
