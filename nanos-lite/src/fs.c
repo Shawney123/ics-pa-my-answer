@@ -31,6 +31,73 @@ static Finfo file_table[] __attribute__((used)) = {
 #include "files.h"
 };
 
-void init_fs() {
-  // TODO: initialize the size of /dev/fb
+typedef struct { Finfo *file; size_t offset; } OpenFile;
+static OpenFile opened[64];
+
+void init_fs(void) {
+  for (int i = 0; i <= FD_STDERR; i++) opened[i].file = &file_table[i];
+}
+
+static OpenFile *lookup(int fd) {
+  return (unsigned)fd < LENGTH(opened) && opened[fd].file ? &opened[fd] : NULL;
+}
+
+const char *fs_name(int fd) {
+  OpenFile *f = lookup(fd);
+  return f ? f->file->name : "?";
+}
+
+int fs_open(const char *name, int flags, int mode) {
+  for (int i = 0; i < LENGTH(file_table); i++) {
+    if (strcmp(file_table[i].name, name)) continue;
+    for (int fd = 3; fd < LENGTH(opened); fd++) {
+      if (opened[fd].file) continue;
+      opened[fd] = (OpenFile){&file_table[i], 0};
+      return fd;
+    }
+  }
+  return -1;
+}
+
+int fs_close(int fd) {
+  if (!lookup(fd)) return -1;
+  if (fd >= 3) opened[fd].file = NULL;
+  return 0;
+}
+
+size_t fs_lseek(int fd, size_t off, int whence) {
+  OpenFile *f = lookup(fd);
+  if (!f) return -1;
+  size_t base;
+  switch (whence) {
+    case SEEK_SET: base = 0; break;
+    case SEEK_CUR: base = f->offset; break;
+    case SEEK_END: base = f->file->size; break;
+    default: return -1;
+  }
+  if (base + off > f->file->size) return -1;
+  return f->offset = base + off;
+}
+
+size_t fs_read(int fd, void *buf, size_t len) {
+  OpenFile *f = lookup(fd);
+  if (!f) return -1;
+  Finfo *file = f->file;
+  if (file->read) return file->read(buf, f->offset, len);
+  if (len > file->size - f->offset) len = file->size - f->offset;
+  size_t n = ramdisk_read(buf, file->disk_offset + f->offset, len);
+  f->offset += n;
+  return n;
+}
+
+size_t fs_write(int fd, const void *buf, size_t len) {
+  OpenFile *f = lookup(fd);
+  if (!f) return -1;
+  Finfo *file = f->file;
+  if (file->write && !file->size) return file->write(buf, f->offset, len);
+  if (len > file->size - f->offset) len = file->size - f->offset;
+  size_t n = file->write ? file->write(buf, f->offset, len) :
+      ramdisk_write(buf, file->disk_offset + f->offset, len);
+  if (n <= len) f->offset += n;
+  return n;
 }
