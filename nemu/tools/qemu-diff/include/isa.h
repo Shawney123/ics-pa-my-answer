@@ -22,7 +22,7 @@
   "-kernel", NEMU_HOME "/resource/mips-elf/mips.dummy",
 #elif defined(CONFIG_ISA_riscv) && !defined(CONFIG_RV64)
 #define ISA_QEMU_BIN "qemu-system-riscv32"
-#define ISA_QEMU_ARGS "-bios", "none",
+#define ISA_QEMU_ARGS "-machine", "virt", "-bios", "none",
 #elif defined(CONFIG_ISA_riscv) && defined(CONFIG_RV64)
 #define ISA_QEMU_BIN "qemu-system-riscv64"
 #define ISA_QEMU_ARGS 
