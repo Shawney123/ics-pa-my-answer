@@ -2,6 +2,10 @@
 
 配套讲义：<https://shawney123.github.io/ics-pa-gitbook/ics2026/>
 
+> **RV32 参考实现**：`codex/riscv32-answer` 已包含 PA0–PA4 主线源码及依赖，
+> 无需重新执行 `init.sh`。从根目录运行 `./tools/rv32-selftest.sh`，或查看
+> [分章提交、四进程展示与验收说明](docs/riscv32-answer.md)。以下初始化说明面向练习仓库。
+
 保留 PA0–PA4 的实验步骤和练习。客户机可以选择
 **x86、MIPS32、RV32、RV64、LoongArch32r**，以 NEMU 原来的 `.config` / menuconfig 为准。
 主仓库只提供初始化脚本、工程工具和文档，不预装实验项目源码。
