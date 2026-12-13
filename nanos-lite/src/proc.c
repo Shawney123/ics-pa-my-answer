@@ -1,4 +1,5 @@
 #include <proc.h>
+#include <fs.h>
 
 #define MAX_NR_PROC 4
 
@@ -10,25 +11,60 @@ void switch_boot_pcb() {
   current = &pcb_boot;
 }
 
-void hello_fun(void *arg) {
-  int j = 1;
-  while (1) {
-    Log("Hello World from Nanos-lite with arg '%p' for the %dth time!", (uintptr_t)arg, j);
-    j ++;
-    yield();
-  }
+bool batch;
+
+static void worker(void *arg) {
+  Log("kernel thread %s started", (char *)arg);
+  while (1) yield();
 }
 
-void init_proc() {
+static void context_kload(PCB *p, void (*entry)(void *), void *arg) {
+  p->cp = kcontext(RANGE(p->stack, p->stack + STACK_SIZE), entry, arg);
+}
+
+Context *context_uload(PCB *p, const char *path, char **argv, char **envp) {
+  int fd = fs_open(path, 0, 0);
+  if (fd < 0) return NULL;
+  fs_close(fd);
+  // Save the old image's strings before loading a replacement executable.
+  char *base = new_page(STACK_SIZE / PGSIZE);
+  uintptr_t top = (uintptr_t)base + STACK_SIZE;
+  uintptr_t sp = top, pointers[128];
+  int count = 1;
+  for (int i = 0; i < 2; i++) {
+    char **v = i ? envp : argv;
+    while (v && *v) {
+      size_t n = strlen(*v) + 1;
+      if (count >= LENGTH(pointers) - 2 || n > sp - (uintptr_t)base - sizeof(pointers) - 16) return NULL;
+      sp -= n;
+      memcpy((void *)sp, *v++, n);
+      pointers[count++] = sp;
+    }
+    if (!i) pointers[0] = count - 1;
+    pointers[count++] = 0;
+  }
+  sp = ROUNDDOWN(sp - count * sizeof(uintptr_t), 16);
+  memcpy((void *)sp, pointers, count * sizeof(uintptr_t));
+  uintptr_t entry = loader(p, path);
+  if (!entry) return NULL;
+  p->cp = ucontext(&p->as, RANGE(p->stack, p->stack + STACK_SIZE), (void *)entry);
+  p->cp->gpr[2] = p->cp->GPRx = sp;
+  return p->cp;
+}
+
+void init_proc(const char *args) {
   switch_boot_pcb();
-
-  Log("Initializing processes...");
-
-  void naive_uload(PCB *, const char *);
-  naive_uload(NULL, "/bin/dummy");
+  batch = args && *args == '/';
+  char *argv[] = {batch ? (char *)args : "/bin/nterm", NULL};
+  char *envp[] = {"PATH=/bin", NULL};
+  Log("Starting %s", argv[0]);
+  context_kload(&pcb[0], worker, "background");
+  assert(context_uload(&pcb[1], argv[0], argv, envp));
 
 }
 
 Context* schedule(Context *prev) {
-  return NULL;
+  current->cp = prev;
+  current = current == &pcb[0] ? &pcb[1] : &pcb[0];
+  return current->cp;
 }

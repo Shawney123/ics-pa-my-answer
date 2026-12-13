@@ -3,7 +3,10 @@
 static void *pf = NULL;
 
 void* new_page(size_t nr_page) {
-  return NULL;
+  assert(nr_page && nr_page <= ((uintptr_t)heap.end - (uintptr_t)pf) / PGSIZE);
+  void *base = pf;
+  pf = (char *)pf + nr_page * PGSIZE;
+  return memset(base, 0, nr_page * PGSIZE);
 }
 
 #ifdef HAS_VME

@@ -5,9 +5,9 @@ void init_device(void);
 void init_ramdisk(void);
 void init_irq(void);
 void init_fs(void);
-void init_proc(void);
+void init_proc(const char *args);
 
-int main() {
+int main(const char *args) {
   extern const char logo[];
   printf("%s", logo);
   Log("'Hello World!' from Nanos-lite");
@@ -25,7 +25,7 @@ int main() {
 
   init_fs();
 
-  init_proc();
+  init_proc(args);
 
   Log("Finish initialization");
 

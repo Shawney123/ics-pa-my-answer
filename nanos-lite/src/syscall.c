@@ -1,9 +1,10 @@
 #include <common.h>
 #include "syscall.h"
 #include <fs.h>
+#include <proc.h>
 #include <sys/time.h>
 int mm_brk(uintptr_t brk);
-void do_syscall(Context *c) {
+Context *do_syscall(Context *c) {
   uintptr_t a[] = {c->GPR1, c->GPR2, c->GPR3, c->GPR4};
 #ifdef STRACE
   Log("syscall %d(%x, %x, %x) file=%s", a[0], a[1], a[2], a[3],
@@ -26,7 +27,19 @@ void do_syscall(Context *c) {
       c->GPRx = 0;
       break;
     }
-    case SYS_exit: halt(a[1]); break;
+    case SYS_exit: {
+      if (batch) halt(a[1]);
+      char *argv[] = {"/bin/nterm", NULL};
+      Context *next = context_uload(current, argv[0], argv, NULL);
+      assert(next);
+      return next;
+    }
+    case SYS_execve: {
+      Context *next = context_uload(current, (char *)a[1], (char **)a[2], (char **)a[3]);
+      if (next) return next;
+      c->GPRx = -2; // ENOENT
+      break;
+    }
     case SYS_yield: yield(); c->GPRx = 0; break;
     case SYS_brk: c->GPRx = mm_brk(a[1]); break;
     case SYS_open: c->GPRx = fs_open((char *)a[1], a[2], a[3]); break;
@@ -36,4 +49,5 @@ void do_syscall(Context *c) {
     case SYS_lseek: c->GPRx = fs_lseek(a[1], a[2], a[3]); break;
     default: panic("Unhandled syscall ID = %d", a[0]);
   }
+  return c;
 }

@@ -66,4 +66,8 @@ void __am_switch(Context* c) {
 
 void map(AddrSpace* as, void* va, void* pa, int prot) {}
 
-Context* ucontext(AddrSpace* as, Area kstack, void* entry) { return NULL; }
+Context* ucontext(AddrSpace* as, Area kstack, void* entry) {
+    Context *c = kcontext(kstack, (void (*)(void *))entry, NULL);
+    c->pdir = as->ptr;
+    return c;
+}

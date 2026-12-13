@@ -17,5 +17,9 @@ typedef union {
 } PCB;
 
 extern PCB *current;
+extern bool batch;
+Context *schedule(Context *prev);
+Context *context_uload(PCB *p, const char *path, char **argv, char **envp);
+uintptr_t loader(PCB *pcb, const char *filename);
 
 #endif
